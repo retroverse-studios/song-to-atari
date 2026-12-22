@@ -2,10 +2,10 @@
 export const RATE = 16000;
 const HOP = 160, WINDOW = 512, LONGEST = 228;       // 10 ms steps; down to 70 Hz
 
-// Any sample rate to 16 kHz, after a windowed-sinc low-pass filter.
-export function resample(pcm, rate) {
-  if (rate === RATE) return pcm;
-  const step = rate / RATE, cut = Math.min(1, 1 / step) * 0.92, reach = Math.ceil(12 / cut), FINE = 256, out = new Float32Array(Math.floor(pcm.length / step));
+// Any sample rate to another, 16 kHz unless asked, after a windowed-sinc low-pass filter.
+export function resample(pcm, rate, to = RATE) {
+  if (rate === to) return pcm;
+  const step = rate / to, cut = Math.min(1, 1 / step) * 0.92, reach = Math.ceil(12 / cut), FINE = 256, out = new Float32Array(Math.floor(pcm.length / step));
   const half = Float32Array.from({ length: (reach + 1) * FINE + 1 }, (_, i) => { const x = i / FINE; return (x === 0 ? cut : Math.sin(Math.PI * cut * x) / (Math.PI * x)) * (0.5 + 0.5 * Math.cos(Math.PI * x / (reach + 1))); });
   for (let i = 0; i < out.length; i++) {
     const at = i * step, to = Math.min(pcm.length - 1, Math.floor(at + reach)); let sum = 0;

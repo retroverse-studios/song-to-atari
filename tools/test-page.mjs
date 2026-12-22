@@ -12,6 +12,7 @@ import { chrome } from './chrome.mjs';
 fs.mkdirSync('build', { recursive: true });
 fs.writeFileSync('build/band.mid', midiFile({ bpm: 96, tracks: [{ name: 'Fingered', channel: 1, program: 33, notes: [[36, 0, 4], [43, 4, 4], [36, 8, 4], [43, 12, 4]] }, { name: 'Vocal', notes: placed(ODE, 0, 12) }] }));
 fs.writeFileSync('build/my_hum.wav', wav(sing(timed(ODE.slice(0, 15))), RATE)); fs.writeFileSync('build/not-music.mp3', 'hello');
+let seed = 5; const hush = () => (seed = seed * 16807 % 2147483647) / 1073741823.5 - 1; fs.writeFileSync('build/talk.wav', wav(Float32Array.from({ length: RATE * 2 }, () => 0.2 * hush()), RATE)); fs.writeFileSync('build/silent.wav', wav(new Float32Array(RATE), RATE));
 const c = await chrome(pathToFileURL(path.resolve('site/index.html')).href);
 const text = (id) => c.js(`document.getElementById('${id}').textContent`), click = (id) => c.js(`document.getElementById('${id}').click()`), notes = () => c.js(`[...document.querySelectorAll('.note:not(.gone)')].map(e=>e.getAttribute('aria-label').split(',')[0])`);
 const set = (id, v) => c.js(`(()=>{const e=document.getElementById('${id}');e.value='${v}';for(const t of ['input','change'])e.dispatchEvent(new Event(t,{bubbles:true}))})()`);
@@ -44,9 +45,22 @@ try {
   const heard = ODE.slice(0, 15).map(([m]) => letters(m));
   await c.choose('build/my_hum.wav'); assert.ok(await c.until('document.getElementById("msg").textContent.startsWith("Found 15 notes")', 20000), 'a recording opens'); assert.deepEqual(await notes(), heard); assert.equal(await c.js('document.getElementById("title").value'), 'my hum');
   await click('mine'); assert.equal(await text('mine'), 'Stop'); await click('mine');
+  // the recording itself, and its versions
+  const shown = (id) => c.js(`document.getElementById('${id}').offsetParent !== null`), chosen = () => c.js('document.querySelector("[name=version]:checked").value');
+  assert.equal(await c.js('document.getElementById("asnotes").checked'), true, 'Atari notes to begin with'); const saved = async (f) => { await click('wav'); return fs.readFileSync(await arrives(f)); }, plain = await saved('my-hum-atari.wav');
+  await click('asrecording'); assert.equal(await chosen(), 'singing'); for (const id of ['scroll', 'file', 'key', 'up']) assert.equal(await shown(id), false, id); assert.ok(await shown('wave')); await c.shot('build/recording.png', true);
+  const files = {}; for (const v of ['speech', 'singing', 'band', 'plain']) { await c.js(`document.querySelector('[value=${v}]').click()`); files[v] = await saved(`my-hum-atari-${v}.wav`); assert.ok(files[v].length > 400000, v); }
+  assert.equal(new Set(Object.values(files).map((f) => f.toString('latin1'))).size, 4, 'four different versions');
+  await click('play'); await c.wait(1200); const at = () => c.js('parseFloat(document.getElementById("wavehead").style.left)'), was = await at(); assert.ok(was > 2, `${was}`);
+  await c.js("document.querySelector('[value=band]').click()"); await c.wait(150); assert.equal(await text('play'), 'Stop', 'still playing'); assert.ok(await at() >= was, 'carries on from the same moment'); await click('play');
+  await set('title', 'My Hum'); await click('asnotes'); assert.deepEqual(await notes(), heard); assert.ok(await shown('scroll')); assert.ok(plain.equals(await saved('my-hum-atari.wav')), 'Atari notes sound the same afterwards');
+  await c.choose('build/talk.wav'); assert.ok(await c.until('document.getElementById("msg").textContent.startsWith("No clear tune")', 20000), 'with no tune in it, the recording still plays'); assert.ok(await c.js('document.getElementById("asrecording").checked && document.getElementById("asnotes").disabled && !document.getElementById("play").disabled')); assert.equal(await chosen(), 'speech'); await set('title', 'Talk'); await saved('talk-atari-speech.wav');
+  await c.choose('build/silent.wav'); assert.ok(await c.until('document.getElementById("msg").textContent.startsWith("That is silent")', 20000), 'silence gets a message');
+  await c.choose('build/band.mid'); assert.ok(await c.until('document.getElementById("msg").textContent.startsWith("band.mid")', 5000)); assert.ok(await c.js('document.getElementById("asrecording").disabled && document.getElementById("asnotes").checked')); assert.match(await text('why'), /MIDI file is a list of notes/); assert.ok(await shown('scroll'));
+  await c.choose('build/my_hum.wav'); await c.until('document.getElementById("msg").textContent.startsWith("Found 15 notes")', 20000);
   await c.choose('build/not-music.mp3'); assert.ok(await c.until('document.getElementById("msg").textContent.includes("could not read")', 5000), 'a file that is not music gets a message');
   assert.deepEqual(c.asked.filter((u) => /^(https?|wss?):/.test(u)), [], 'nothing is asked of the network'); assert.deepEqual(c.errors, [], 'no errors');
   assert.ok(await c.js('fetch("https://example.com/").then(()=>false,()=>true)'), 'the page may not send anything');
-  await c.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 800, deviceScaleFactor: 1, mobile: true }); await c.wait(300); await c.shot('build/phone.png', true); assert.ok(await c.js('document.documentElement.scrollWidth <= 375'), 'fits a phone');
+  await c.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 800, deviceScaleFactor: 1, mobile: true }); await c.wait(300); await c.shot('build/phone.png', true); assert.ok(await c.js('document.documentElement.scrollWidth <= 375'), 'fits a phone'); await click('asrecording'); await c.wait(200); await c.shot('build/phone-recording.png', true); assert.ok(await c.js('document.documentElement.scrollWidth <= 375'), 'Recording fits a phone');
   console.log('The page passes.');
 } finally { await c.close(); }

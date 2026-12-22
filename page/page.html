@@ -37,6 +37,11 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}input[type=fil
 #roll .gone{background:transparent!important;border:2px dashed #8d8398}
 .bass{position:absolute;height:8px;background:#7a6e8a}#head{position:absolute;top:22px;bottom:0;width:2px;background:#fff;pointer-events:none}
 .keys{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}.keys p{margin:0;flex:1 1 220px}.keys button{border-color:#8d8398;color:#fff}.keys .go{background:var(--sun);border-color:var(--sun);color:var(--ink);min-width:110px}
+fieldset{border:0;margin:0;padding:0}legend{font-weight:700;padding:0;float:left;margin-right:16px;line-height:46px}
+#ways,#versions{display:flow-root}#ways{margin-bottom:12px}#versions{margin-top:12px}
+fieldset label{display:inline-flex;align-items:center;gap:8px;min-height:46px;margin-right:20px;cursor:pointer}fieldset label span{margin:0}fieldset input{width:20px;height:20px;margin:0;accent-color:var(--link)}#versions input{accent-color:var(--sun)}
+fieldset label:has(:disabled){opacity:.55;cursor:default}#why{margin:0;clear:both}#why:empty{display:none}
+#wavebox{position:relative;background:#000;border-radius:10px;overflow:hidden}#wave{display:block;width:100%;height:150px}#wavehead{position:absolute;top:0;bottom:0;width:2px;background:#fff}
 #about{margin:12px 0 0;font-size:16px;color:#d9cfe3;max-width:80ch}
 .panel{background:var(--paper);border-radius:18px;padding:clamp(18px,2.4vw,28px);margin-top:16px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px 18px}#partbox{margin-bottom:14px}
@@ -56,12 +61,17 @@ input[type=range]{width:100%;min-height:36px;accent-color:var(--link)}
 <h1>Song to Atari</h1>
 <p class="lede">Hum a tune or open a MIDI file, and hear it on the Atari 2600's two sound channels: one for the tune, one for the bass.</p>
 <main>
-<div class="bring" id="drop"><p>Drop a MIDI file here, or a recording of one voice or one instrument. It stays on this computer.</p>
+<div class="bring" id="drop"><p>Drop a MIDI file or a recording here. It stays on this computer. To turn a recording into notes, the page needs one voice or one instrument.</p>
 <input type="file" id="input" accept=".mid,.midi,.kar,.rmi,audio/*"><label class="btn go" for="input">Open a file</label><button type="button" id="record">Record a hum</button></div>
 <p id="msg" role="status">This is Ode to Joy, to start with.</p>
+<fieldset id="ways"><legend>How the Atari plays it</legend>
+<label><input type="radio" name="way" id="asnotes" checked><span>Atari notes</span></label><label><input type="radio" name="way" id="asrecording" disabled><span>Recording</span></label>
+<p id="why"></p></fieldset>
 <div class="deck">
-<div id="scroll"><div id="inner"><div id="roll" role="group" aria-label="The tune's notes. Left and right move between them, up and down change the pitch, Delete removes one."></div></div></div>
-<div class="keys"><button type="button" class="go" id="play">Play</button><button type="button" id="mine" hidden>Your recording</button><p id="which" aria-live="polite"></p><button type="button" id="up">Higher</button><button type="button" id="down">Lower</button><button type="button" id="other">Try the other one</button><button type="button" id="delete">Delete</button><button type="button" id="undo">Undo</button></div>
+<div class="rec" hidden><div id="wavebox"><canvas id="wave" role="img" aria-label="The shape of the recording, in the Atari's 16 levels"></canvas><div id="wavehead" hidden></div></div>
+<fieldset id="versions"><legend>Version</legend></fieldset></div>
+<div id="scroll" class="notes"><div id="inner"><div id="roll" role="group" aria-label="The tune's notes. Left and right move between them, up and down change the pitch, Delete removes one."></div></div></div>
+<div class="keys"><button type="button" class="go" id="play">Play</button><button type="button" id="mine" hidden>Your recording</button><p id="which" class="notes" aria-live="polite"></p><button type="button" class="notes" id="up">Higher</button><button type="button" class="notes" id="down">Lower</button><button type="button" class="notes" id="other">Try the other one</button><button type="button" class="notes" id="delete">Delete</button><button type="button" class="notes" id="undo">Undo</button></div>
 <p id="about"></p>
 </div>
 <div class="panel">
@@ -71,15 +81,15 @@ input[type=range]{width:100%;min-height:36px;accent-color:var(--link)}
 </div>
 <div class="row">
 <label><span>Title</span><input type="text" id="title" maxlength="40" autocomplete="off"></label>
-<label><span>Speed</span><input type="range" id="bpm" min="60" max="220" step="1"><output id="bpmout"></output></label>
-<label><span>Key</span><select id="key"><option value="">Choose for me</option></select></label>
-<label><span>Time</span><select id="time"></select></label>
-<label><span>First note falls on</span><select id="pickup"></select></label>
-<label><span>Shortest note</span><select id="grid"><option value="0">Choose for me</option><option value="2">Half a beat</option><option value="1">A quarter of a beat</option></select></label>
-<label><span>First bar</span><input type="number" id="from" min="1" step="1" value="1"></label>
-<label><span>Bars to use</span><input type="number" id="bars" min="1" step="1" placeholder="All"></label>
+<label class="notes"><span>Speed</span><input type="range" id="bpm" min="60" max="220" step="1"><output id="bpmout"></output></label>
+<label class="notes"><span>Key</span><select id="key"><option value="">Choose for me</option></select></label>
+<label class="notes"><span>Time</span><select id="time"></select></label>
+<label class="notes"><span>First note falls on</span><select id="pickup"></select></label>
+<label class="notes"><span>Shortest note</span><select id="grid"><option value="0">Choose for me</option><option value="2">Half a beat</option><option value="1">A quarter of a beat</option></select></label>
+<label class="notes"><span>First bar</span><input type="number" id="from" min="1" step="1" value="1"></label>
+<label class="notes"><span>Bars to use</span><input type="number" id="bars" min="1" step="1" placeholder="All"></label>
 </div>
-<div class="do"><button type="button" class="go" id="wav">Save the sound (WAV)</button><button type="button" id="file">Save the song file</button></div>
+<div class="do"><button type="button" class="go" id="wav">Save the sound (WAV)</button><button type="button" class="notes" id="file">Save the song file</button></div>
 </div>
 </main>
 </div></header>
@@ -88,14 +98,17 @@ input[type=range]{width:100%;min-height:36px;accent-color:var(--link)}
 <div><h2>Getting a good tune</h2>
 <p>A MIDI file works best, because the notes are written in it. The page guesses which part is the tune and which is the bass. You can choose others.</p>
 <p>When you hum, sing "da da da" and leave a small gap between notes. A steady beat helps. Whistling works too, and so does one instrument playing one note at a time.</p>
-<p>A whole band is not something this page can untangle yet.</p>
+<p>A whole band is not something this page can untangle into notes yet. Recording can play one.</p>
 <h2>Fixing a note</h2>
 <p>Choose a note and press Higher, Lower or Delete, or use the arrow keys. Striped notes are ones the Atari can only play out of tune. The grey blocks underneath are the bass, which the page keeps in step with the tune.</p>
 <p>The Atari has a note just below most pitches and one just above, and the page takes the nearer. If one sounds sour, press "Try the other one". It changes every note of that pitch, so the tune does not sing the same note two ways.</p></div>
 <div><h2>Why it wobbles</h2>
 <p>The Atari's sound chip makes a note by dividing one fixed clock by a whole number from 1 to 32, so most notes of the piano fall between two it can play. The page tries every key, a small shift of the whole song and three octaves for the bass, and keeps the version that sounds most in tune. You can choose the key yourself, to sing along or to match an instrument. Most keys will be further out of tune than the one the page picks.</p>
+<h2>Atari notes or Recording</h2>
+<p>Atari notes finds the tune and plays it on the console's own two sounds. Recording plays the sound you gave it, words and all, with no notes to find. The console can do that by setting its volume thousands of times a second. It has only 16 levels to do it with, so expect some hiss. <a href="https://film-to-atari.retroverse.studio/">Film to Atari</a> gives its films sound the same way.</p>
+<p>What suits speech may not suit a song, so there are four versions to compare. Change version while it plays and it carries on from the same moment.</p>
 <h2>What you can save</h2>
-<p>The WAV is the sound the console makes. The song file is text, in the format of <a href="https://two-voices.retroverse.studio/">Two Voices</a>, our singalong cartridges. Putting songs on a cartridge of your own from this page comes next.</p>
+<p>The WAV is the sound the console makes. The song file, for Atari notes only, is text, in the format of <a href="https://two-voices.retroverse.studio/">Two Voices</a>, our singalong cartridges. Putting songs on a cartridge of your own from this page comes next.</p>
 <p>If the song is someone else's, check that you may share it before you do.</p></div>
 </div></section>
 

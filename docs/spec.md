@@ -15,6 +15,8 @@ It makes songs for the [Two Voices](https://two-voices.retroverse.studio/) engin
 | Stage | What | State |
 | --- | --- | --- |
 | 1 | MIDI and humming in; fix the notes; listen; save a WAV and the song file | Built |
+| 1b | Recording: the sound itself, not notes | Built, versions waiting to be chosen by ear |
+| 1c | A recorded voice with the Atari playing the bass | An experiment, not started |
 | 2 | Words typed in; a cartridge of one or a few songs | Next |
 | 3 | Full songs, with a band and vocals | Proposed |
 | 4 | Words heard from the vocals | Proposed |
@@ -80,6 +82,38 @@ The song format sets some limits:
 
 Kept small: choose a note, move it up or down, delete it, undo. Choosing the other note (above) sits beside them. No full editor. Notes the Atari can only play more than 35 cents out are striped.
 
+## Stage 1b: Recording
+
+A second way to make the sound, beside Atari notes. The recording itself is played, as [Film to Atari](https://film-to-atari.retroverse.studio/) does for its films: a level from 0 to 15 written to the volume register every two TV lines. That is 131 a TV frame, about 7,850 a second, on a plain console.
+
+- Atari notes is the default, and is unchanged.
+- It needs sound to play, so it is offered for a recording or the microphone. A MIDI file and the example are only notes, and the page says so.
+- If the page hears no clear tune in a recording, Atari notes is switched off and Recording is chosen.
+- It saves as a WAV. There is no song file, since there are no notes.
+
+The sound is brought to one loudness, then goes through these steps in the page. Four versions are there to be compared by ear:
+
+| | Speech | Singing | Band | Plain |
+| --- | --- | --- | --- | --- |
+| Bass cut below | 180 Hz | 90 Hz | 55 Hz | none |
+| Steady noise taken down | 12 dB | no | no | no |
+| Treble lift | 7 dB at 2.2 kHz | 3 dB at 2.2 kHz | 4 dB at 1.8 kHz | none |
+| Loud parts held down | 4 to 1, let go in 0.08 s | 2.5 to 1, 0.25 s | 3 to 1, 0.4 s | no |
+| Quiet moments brought up | a lot (0.45) | some (0.3) | a little (0.15) | no |
+| Allows for the chip's uneven steps | no | yes | yes | yes |
+
+Speech uses Film to Atari's settings and rounds to the same levels. The others differ from it in two ways. In the sound chip as 6502.ts models it, the 16 volumes are not evenly spaced: the louder ones are closer together. They pick the level that comes out nearest. They also rest on level 6, the middle of what comes out, so silence is silent. Film to Atari's rounding flickers between 7 and 8 in silence, which makes a faint whine near 3,900 Hz.
+
+## Stage 1c: a recorded voice and an Atari bass (experiment)
+
+The recording on one channel, and the console playing the bass on the other. As a WAV first.
+
+- The bass must keep the recording's own time. A singer drifts, so each bass note should start where the beat falls in the recording, not on a steady count.
+- It must be in the recording's own key. The recording cannot move to suit the console, as the tune in Atari notes does, so the bass has only its octave to choose, and some notes will be sour.
+- Both channels go through the same uneven mixing, so a loud bass will squash the recording. How loud it can be is the first thing to find out.
+
+Nobody has tested this mix, on the page or in a cartridge.
+
 ## Stage 2: words and a cartridge
 
 - Words typed or pasted, matched to notes a syllable at a time, in Two Voices' format.
@@ -87,6 +121,15 @@ Kept small: choose a note, move it up or down, delete it, undo. Choosing the oth
 - The Two Voices program is assembled when the site is built, and the page writes the song's data into it.
 - A cartridge also needs a picture and a volume name.
 - An emulator (6502.ts) plays the cartridge in the page.
+
+### Proposal: a cartridge that plays a recording
+
+For later. Nothing here has been built.
+
+- Film to Atari's cartridges store one sample a byte, about 8K a second. 512K holds about a minute.
+- Two samples in a byte should double that, to about two minutes. Untested: taking the second one out of the byte costs time in a program that has little.
+- Playing samples takes most of the processor's time, and each must come exactly two lines after the last. Film to Atari does it while drawing a picture. Words on the screen at the same time need working out: Two Voices' text display uses nearly every cycle of its lines.
+- The biggest file each kind of cartridge takes is still being found out in Film to Atari.
 
 ## Stage 3: full songs
 

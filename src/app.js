@@ -5,11 +5,13 @@ import { pickParts, readMidi, topLine } from './core/midi.js';
 import { FPS, SAMPLES, WAV_RATE, compile, registers, sound } from './core/play.js';
 import { LETTERS, TIMES, bar, bestGrid, makeSong, melody, noteName, plainTime, snap, songFile } from './core/song.js';
 import { KEYS, reach } from './core/tuning.js';
+import { LEVEL_RATE, VERSIONS, levelSound, record as asRecording } from './core/recording.js';
 import { wav } from './core/wav.js';
 
 const $ = (id) => document.getElementById(id), LONGEST = 120;             // seconds of recording
 const pause = () => new Promise((r) => setTimeout(r, 30));
 let src, edits = new Map(), swaps = new Map(), history = [], made = null, chosen = null, pcm = null, audio = null, playing = null, recorder = null, busy = 0;
+let mode = 'notes', version = 'singing', levels = new Map();             // 'notes', or 'recording': the sound itself, as levels
 
 const say = (text, bad) => { $('msg').textContent = text; $('msg').classList.toggle('bad', !!bad); };
 const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
@@ -20,6 +22,7 @@ const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 // the cartridge holds a note for at most 255 frames.
 function open(next) {
   stop(); src = next; edits = new Map(); swaps = new Map(); $('key').value = ''; history = []; chosen = null; pcm = null;
+  levels = new Map(); mode = src.tune === null ? 'recording' : 'notes'; if (src.sound) version = src.tune ? 'singing' : 'speech';
   $('title').value = src.title; $('partbox').hidden = src.kind !== 'midi'; $('mine').hidden = !src.recording;
   if (src.kind === 'midi') {
     for (const [id, none] of [['tunepart', null], ['basspart', 'Worked out from the tune']]) {
@@ -27,7 +30,8 @@ function open(next) {
     }
     $('tunepart').value = src.pick.tune; $('basspart').value = src.pick.bass;
   }
-  usePart(); settings();
+  if (src.tune === null) made = null; else { usePart(); settings(); }
+  show();
 }
 function usePart() {
   if (src.kind !== 'midi') return;
@@ -66,9 +70,13 @@ async function openSound(buffer, name, title, turn) {
   for (let c = 0; c < sound.numberOfChannels; c++) { const d = sound.getChannelData(c); for (let i = 0; i < size; i++) mono[i] += d[i] / sound.numberOfChannels; }
   const found = findNotes(await trackPitch(level(resample(mono, sound.sampleRate)), (done) => { if (turn === busy) say(`Listening for the notes… ${Math.round(done * 100)}%`); }));
   if (turn !== busy) return;                                             // something else was opened meanwhile
-  if (found.length < 3) throw new Error('No clear tune in that. Try again closer to the microphone, singing "da da da" with a small gap between notes.');
+  if (found.length < 3) {
+    if (!mono.some((x) => Math.abs(x) > 0.0005)) throw new Error('That is silent. Check the microphone, and try again.');
+    open({ kind: 'sound', name, title, tune: null, recording: sound, sound: mono });
+    say('No clear tune in that, so there are no Atari notes. This is the recording itself. For notes, try again closer to the microphone, singing "da da da" with a small gap between notes.'); return;
+  }
   const beat = findBeat(found), twice = beat.bpm < 60 ? 2 : 1, tune = beat.notes.map((n, id) => ({ id, at: n.at * twice, len: n.len * twice, midi: n.midi })), bars = findBars(tune);
-  open({ kind: 'sound', name, title, tune, bass: null, bpm: beat.bpm * twice, time: bars.time, first: bars.first, recording: sound });
+  open({ kind: 'sound', name, title, tune, bass: null, bpm: beat.bpm * twice, time: bars.time, first: bars.first, recording: sound, sound: mono });
   say(`Found ${count(found.length, 'note')}.${sound.duration > LONGEST ? ' Only the first two minutes were used.' : ''} Play it, and fix any that are wrong.`);
 }
 
@@ -104,6 +112,7 @@ function keys() {
   $('key').replaceChildren(new Option(`Choose for me${now === '' ? ` (${name(made.fit.key)})` : ''}`, ''), ...KEYS.map((k) => { const o = new Option(`${name(k)}, ${from(k)}`, k); o.disabled = reach(line, k) === null; return o; })); $('key').value = now;
 }
 function redo() {
+  if (mode === 'recording') return;                                      // Atari notes are made again on the way back
   pcm = null; stop();
   try {
     if (!edited().length) throw new Error('Every note is deleted. Press Undo.');
@@ -176,17 +185,19 @@ const nudge = (by) => edit((e) => { e.move += by; }), remove = () => edit((e) =>
 // An iPhone's silent switch mutes a page's sound unless the page says that it plays music
 const session = (type) => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {} };
 const context = () => { audio ??= new AudioContext(); if (audio.state === 'suspended') audio.resume().catch(() => {}); return audio; };
-function start(data, rate, button, move) {
+function start(data, rate, button, move, from = 0) {
   stop(); session('playback'); const c = context(); let buffer = data; if (data instanceof Float32Array) { buffer = c.createBuffer(1, data.length, rate); buffer.copyToChannel(data, 0); }
-  const node = c.createBufferSource(); node.buffer = buffer; node.connect(c.destination); node.start(); const me = playing = { node, button, label: button?.textContent, from: c.currentTime + (c.outputLatency || 0) };
+  const node = c.createBufferSource(); node.buffer = buffer; node.connect(c.destination); node.start(0, from); const me = playing = { node, button, label: button?.textContent, from: c.currentTime + (c.outputLatency || 0) - from };
   if (button) button.textContent = 'Stop'; node.onended = () => { if (playing === me) stop(); };
   if (move) { const step = () => { if (playing !== me) return; move(Math.max(0, c.currentTime - me.from)); requestAnimationFrame(step); }; step(); }
 }
-function stop() { if (!playing) return; const p = playing; playing = null; try { p.node.stop(); } catch {} if (p.button) p.button.textContent = p.label; if ($('head')) $('head').hidden = true; layout?.notes.forEach((n) => n.e.classList.remove('now')); }
-const samples = () => (pcm ??= sound(registers(made)));
+function stop() { if (!playing) return; const p = playing; playing = null; try { p.node.stop(); } catch {} if (p.button) p.button.textContent = p.label; if ($('head')) $('head').hidden = true; $('wavehead').hidden = true; layout?.notes.forEach((n) => n.e.classList.remove('now')); }
+const recorded = () => { if (!levels.has(version)) levels.set(version, asRecording(src.sound, src.recording.sampleRate, version)); return levels.get(version); };
+const samples = () => (mode === 'recording' ? levelSound(recorded()) : pcm ??= sound(registers(made)));
 function blip(tone) { const regs = new Uint8Array(24 * 6); for (let f = 0; f < 20; f++) regs.set([tone.c, tone.f, Math.max(7, 12 - (f >> 2))], f * 6); start(sound(regs), WAV_RATE, null); }
 function play() {
   if (playing?.button === $('play')) { stop(); return; }
+  if (mode === 'recording') { playRecording(); return; }
   const box = $('scroll'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   start(samples(), WAV_RATE, $('play'), (t) => {
     const at = t * FPS / made.song.tempo * 4, x = 12 + at * layout.X; $('head').hidden = at > layout.total; $('head').style.left = x + 'px';
@@ -194,6 +205,36 @@ function play() {
     if (at <= layout.total && (x < box.scrollLeft || x > box.scrollLeft + box.clientWidth * (calm ? 0.95 : 0.6))) box.scrollLeft = calm ? x - 20 : x - box.clientWidth * 0.6;
   });
 }
+// ---- the recording itself -----------------------------------------------------------
+function playRecording(from = 0) {
+  const all = samples(), long = all.length / WAV_RATE;
+  start(all, WAV_RATE, $('play'), (t) => { $('wavehead').hidden = false; $('wavehead').style.left = `${Math.min(100, t / long * 100)}%`; }, from);
+}
+function show() {
+  const rec = mode === 'recording', none = !src.sound;
+  for (const e of document.querySelectorAll('.notes')) e.hidden = rec; for (const e of document.querySelectorAll('.rec')) e.hidden = !rec;
+  $('partbox').hidden = rec || src.kind !== 'midi';
+  $('asnotes').checked = !rec; $('asrecording').checked = rec; $('asnotes').disabled = src.tune === null; $('asrecording').disabled = none;
+  $('why').textContent = src.kind === 'midi' ? 'A MIDI file is a list of notes with no sound in it, so there is no recording to play.' : none ? 'To choose Recording, open a recording or record something. The example is only notes.' : src.tune === null ? 'There are no Atari notes, because the page heard no clear tune.' : '';
+  if (!rec) return;
+  for (const r of document.querySelectorAll('[name=version]')) r.checked = r.value === version;
+  $('play').disabled = $('wav').disabled = false; wave();
+  const all = recorded(), secs = Math.round(all.length / LEVEL_RATE);
+  $('about').textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}, as ${all.length.toLocaleString('en')} levels from 0 to 15, about 7,850 a second. ${VERSIONS[version].about}`;
+}
+function wave() {                                                          // the levels, lowest to highest in each column
+  const c = $('wave'), all = recorded(), W = c.width = Math.max(300, Math.round(c.clientWidth * devicePixelRatio)), H = c.height = Math.round(150 * devicePixelRatio), g = c.getContext('2d'), row = H / 16; g.fillStyle = '#62cdf2';
+  for (let x = 0; x < W; x++) { const a = Math.floor(x * all.length / W), b = Math.max(a + 1, Math.floor((x + 1) * all.length / W)); let low = 15, high = 0; for (let i = a; i < b; i++) { if (all[i] < low) low = all[i]; if (all[i] > high) high = all[i]; } g.fillRect(x, H - (high + 1) * row, 1, (high - low + 1) * row); }
+}
+function setMode(to) { stop(); mode = to; if (to === 'notes') redo(); show(); }
+// Changing version while it plays carries on from the same moment, so they can be compared
+function setVersion(to) {
+  const on = playing?.button === $('play'); version = to; show(); if (!on) return;
+  samples(); playRecording(Math.max(0, Math.min(audio.currentTime - playing.from, recorded().length / LEVEL_RATE - 0.05)));
+}
+$('versions').append(...Object.entries(VERSIONS).map(([id, v]) => { const l = document.createElement('label'), r = document.createElement('input'), s = document.createElement('span'); r.type = 'radio'; r.name = 'version'; r.value = id; r.onchange = () => setVersion(id); s.textContent = v.name; l.append(r, s); return l; }));
+$('asnotes').onchange = () => setMode('notes'); $('asrecording').onchange = () => setMode('recording'); addEventListener('resize', () => { if (mode === 'recording') wave(); });
+
 function save(data, type, end) { const a = document.createElement('a'), url = URL.createObjectURL(new Blob([data], { type })); a.href = url; a.download = ($('title').value.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'my tune').toLowerCase().replace(/\s+/g, '-') + end; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000); say(`Saved ${a.download}.`); }
 
 // ---- the example, and the controls -------------------------------------------------
@@ -207,7 +248,7 @@ for (const t of ['dragenter', 'dragover']) addEventListener(t, (e) => { e.preven
 for (const t of ['dragleave', 'drop']) addEventListener(t, (e) => { e.preventDefault(); if (t === 'drop' || !e.relatedTarget) $('drop').classList.remove('over'); });
 addEventListener('drop', (e) => { if (e.dataTransfer?.files[0]) openFile(e.dataTransfer.files[0]); });
 $('record').onclick = record; $('play').onclick = play; $('mine').onclick = () => (playing?.button === $('mine') ? stop() : start(src.recording, 0, $('mine')));
-$('wav').onclick = () => save(wav(samples(), WAV_RATE), 'audio/wav', '-atari.wav'); $('file').onclick = () => save(songFile(made.song), 'text/plain', '.txt');
+$('wav').onclick = () => save(wav(samples(), WAV_RATE), 'audio/wav', mode === 'recording' ? `-atari-${version}.wav` : '-atari.wav'); $('file').onclick = () => save(songFile(made.song), 'text/plain', '.txt');
 $('up').onclick = () => nudge(1); $('down').onclick = () => nudge(-1); $('delete').onclick = remove; $('undo').onclick = () => { [edits, swaps] = JSON.parse(history.pop()).map((l) => new Map(l)); redo(); }; $('other').onclick = swap;
 $('tunepart').onchange = () => { usePart(); edits = new Map(); swaps = new Map(); history = []; chosen = null; $('from').value = 1; $('bars').value = ''; pickups(src.first); redo(); }; $('basspart').onchange = () => { usePart(); redo(); };
 $('time').onchange = () => { pickups(src.first); redo(); }; for (const id of ['key', 'pickup', 'grid', 'from', 'bars', 'title']) $(id).onchange = redo; $('bpm').oninput = redo;

@@ -4,7 +4,7 @@
 
 **Use it at [song-to-atari.retroverse.studio](https://song-to-atari.retroverse.studio/).**
 
-A web page that takes a MIDI file, a recording of one voice or instrument, or a hum into the microphone, and plays it on the Atari 2600's two sound channels: one for the tune, one for the bass. Fix any wrong notes, then save the sound as a WAV or the song as a [Two Voices](https://github.com/retroverse-studios/two-voices) song file. Nothing is uploaded.
+A web page that takes a MIDI file, a recording of one voice or instrument, or a hum into the microphone, and plays it on the Atari 2600's two sound channels: one for the tune, one for the bass. Fix any wrong notes, then save the sound as a WAV or the song as a [Two Voices](https://github.com/retroverse-studios/two-voices) song file. A recording can also be played as it is, words and all, in the console's 16 levels of volume. Nothing is uploaded.
 
 Still to come: words, and a cartridge of your own songs. [`docs/spec.md`](docs/spec.md) has the plan.
 
@@ -29,6 +29,7 @@ make pages    # the spec, journal and AI statement as pages of the site
 | [`src/core/song.js`](src/core/song.js) | Makes the song, and writes the song file |
 | [`src/core/tuning.js`](src/core/tuning.js) | Fits it to the notes the console can play. A port of the search in Two Voices |
 | [`src/core/play.js`](src/core/play.js), [`tia.js`](src/core/tia.js) | Plays it as the cartridge would, on the console's sound chip |
+| [`src/core/recording.js`](src/core/recording.js) | Plays the recording itself, as levels. The rounding is from [Film to Atari](https://github.com/retroverse-studios/film-to-atari) |
 | [`src/app.js`](src/app.js), [`page/page.html`](page/page.html) | The page |
 | [`test/`](test/), [`tools/`](tools/) | The checks |
 | [`JOURNAL.md`](JOURNAL.md) | What was asked, tried and decided |
@@ -38,6 +39,7 @@ make pages    # the spec, journal and AI statement as pages of the site
 - The sound chip is adapted from [6502.ts](https://github.com/6502ts/6502.ts) by Christian Speckner (MIT, in [`THIRD-PARTY.txt`](THIRD-PARTY.txt)).
 - Eckhard Stolberg's frequency guide (2000) and Paul Slocum's music guide (2003) worked out which notes the 2600 can play and which tones suit a tune.
 - Pitches are found with YIN, by Alain de Cheveigné and Hideki Kawahara (2002). Keys are found with Carol Krumhansl and Edward Kessler's key profiles (1982).
+- The filters in Recording follow Robert Bristow-Johnson's Audio EQ Cookbook.
 - The example is Beethoven's Ode to Joy (1824), in the public domain.
 
 ## Who made this, and how

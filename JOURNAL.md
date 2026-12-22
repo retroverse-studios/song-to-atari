@@ -82,3 +82,21 @@ The key matters more. Averaged over the songs, the best key is 9 cents out, a mi
 - A chosen key fixes the semitone only. The search may still shift the song by up to half a semitone.
 
 **Checks.** All ten Two Voices volumes compile to exactly the same files as before the change. A test cartridge with a fixed key and every fifth note marked was built from Originals and run through Two Voices' own cartridge test. It passed all 368 checks. The page test caught one slip: choosing another part of a MIDI file threw away the chosen key.
+
+### 9. Recording
+
+Michael liked how the speech in Film to Atari sounded, and asked for the same here: play the recording itself, not notes, as a second choice beside Atari notes. He set the order. First the page, with a few versions to compare by ear, since settings for speech may not suit singing or a band. Then, separately, a test of a recorded voice with the Atari playing the bass. A cartridge is for later, and is in the spec as a proposal.
+
+**What was built.** Recording, in four versions: Speech, Singing, Band and Plain. Changing version while it plays carries on from the same moment. A recording with no clear tune used to get only an error; now it can still be played this way.
+
+**What the numbers showed.**
+
+- Film to Atari does its clean-up in ffmpeg. The page's own version of the steps, on the same 17 seconds of *Duck and Cover*, comes out within 2 dB at the eight pitches measured.
+- Its rounding treats the chip's 16 volumes as evenly spaced. In 6502.ts's model of the chip they are not, which adds tones that were never in the recording. Singing, Band and Plain allow for it.
+- In silence its rounding flickers between two levels, thousands of times a second. The page's own note finder heard that as a very high note. In the other three, silence is silent.
+- Speech keeps Film to Atari's way of rounding, because that is the sound Michael liked.
+- Atari notes gives exactly the same files as before, for the example, a MIDI file, a hum and part of a song.
+
+**The model's mistake.** It first thought its Speech was much duller than Film to Atari's. It had read an 8-bit file as a 16-bit one.
+
+**Not known yet.** Which version sounds best, and on what. That is for Michael's ears.
