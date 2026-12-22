@@ -34,7 +34,7 @@ It makes songs for the [Two Voices](https://two-voices.retroverse.studio/) engin
 
 ### Humming
 
-1. The sound is brought down to 16 kHz.
+1. The sound is brought down to 16 kHz, and turned up if it is quiet.
 2. YIN (de Cheveigné and Kawahara, 2002) finds the pitch every 10 ms, from 70 Hz up.
 3. The singer's own tuning is measured first, so someone who sings a little flat throughout still gets the right notes.
 4. A best path through the pitches picks the notes. Changing note has a cost, so vibrato and slides do not turn into runs of tiny notes.

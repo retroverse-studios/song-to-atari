@@ -15,6 +15,14 @@ export function resample(pcm, rate) {
   return out;
 }
 
+// Turns a quiet recording up, by at most 300 times. Judged by its louder stretches, so one
+// knock on the microphone does not count.
+export function level(pcm) {
+  const loud = []; for (let at = 0; at + HOP <= pcm.length; at += HOP) { let s = 0; for (let j = 0; j < HOP; j++) s += pcm[at + j] ** 2; loud.push(Math.sqrt(s / HOP)); }
+  const usual = loud.sort((a, b) => a - b)[Math.floor(loud.length * 0.9)] || 0, gain = usual ? Math.min(300, 0.1 / usual) : 1;
+  return gain > 1 ? pcm.map((x) => x * gain) : pcm;
+}
+
 // The pitch of each 10 ms step, by the YIN method (de Cheveigné and Kawahara, 2002):
 // how far the sound must slide along itself before it matches. 0 where there is no clear pitch.
 export async function trackPitch(pcm, tell = () => {}) {

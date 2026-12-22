@@ -1,5 +1,5 @@
 // The page: a MIDI file, a recording or the microphone in; the Atari's version out.
-import { findBars, findBeat, findNotes, resample, trackPitch } from './core/hum.js';
+import { findBars, findBeat, findNotes, level, resample, trackPitch } from './core/hum.js';
 import { pickParts, readMidi, topLine } from './core/midi.js';
 import { FPS, SAMPLES, WAV_RATE, compile, registers, sound } from './core/play.js';
 import { TIMES, bar, bestGrid, makeSong, melody, noteName, plainTime, snap, songFile } from './core/song.js';
@@ -45,7 +45,7 @@ function pickups(first) {
 const firstLine = () => Math.round(src.tune[0].at - (src.tune[0].at % (bar($('time').value).beat / 2)) - +$('pickup').value);
 
 async function openFile(file) {
-  const turn = ++busy; stop();
+  const turn = ++busy; stop(); recorder?.stop();
   try {
     const bytes = new Uint8Array(await file.arrayBuffer()), name = file.name.replace(/\.[^.]+$/, '');
     if (/\.(midi?|kar|rmi)$/i.test(file.name) || String.fromCharCode(...bytes.subarray(0, 4)) === 'MThd') {
@@ -62,7 +62,7 @@ async function openSound(buffer, name, title, turn) {
   let sound; try { sound = await context().decodeAudioData(buffer); } catch { throw new Error(`This browser could not read ${name}. Try a MIDI, WAV, MP3 or M4A file.`); }
   const size = Math.min(sound.length, LONGEST * sound.sampleRate), mono = new Float32Array(size);
   for (let c = 0; c < sound.numberOfChannels; c++) { const d = sound.getChannelData(c); for (let i = 0; i < size; i++) mono[i] += d[i] / sound.numberOfChannels; }
-  const found = findNotes(await trackPitch(resample(mono, sound.sampleRate), (done) => { if (turn === busy) say(`Listening for the notes… ${Math.round(done * 100)}%`); }));
+  const found = findNotes(await trackPitch(level(resample(mono, sound.sampleRate)), (done) => { if (turn === busy) say(`Listening for the notes… ${Math.round(done * 100)}%`); }));
   if (turn !== busy) return;                                             // something else was opened meanwhile
   if (found.length < 3) throw new Error('No clear tune in that. Try again closer to the microphone, singing "da da da" with a small gap between notes.');
   const beat = findBeat(found), twice = beat.bpm < 60 ? 2 : 1, tune = beat.notes.map((n, id) => ({ id, at: n.at * twice, len: n.len * twice, midi: n.midi })), bars = findBars(tune);
@@ -73,13 +73,14 @@ async function openSound(buffer, name, title, turn) {
 // ---- the microphone -----------------------------------------------------------------
 async function record() {
   if (recorder) { recorder.stop(); return; }
-  stop(); const turn = ++busy; let mic;
+  stop(); const turn = ++busy; let mic; session('auto');
   // The clean-up that suits phone calls cuts holes in a hum, so ask for none
-  try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch { say('The page was not allowed to use a microphone, or there is none.', true); return; }
+  try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch { if (turn === busy) say('The page was not allowed to use a microphone, or there is none.', true); return; }
+  if (turn !== busy) { mic.getTracks().forEach((t) => t.stop()); return; }  // pressed twice, or a file was opened meanwhile
   const parts = [], began = Date.now(), r = recorder = new MediaRecorder(mic); r.ondataavailable = (e) => parts.push(e.data);
   const clock = setInterval(() => { const s = Math.floor((Date.now() - began) / 1000); $('record').textContent = `Stop recording (${s}s)`; if (s >= LONGEST) r.stop(); }, 250);
   r.onstop = async () => {
-    clearInterval(clock); recorder = null; mic.getTracks().forEach((t) => t.stop()); $('record').textContent = 'Record a hum'; $('record').classList.remove('on');
+    clearInterval(clock); recorder = null; mic.getTracks().forEach((t) => t.stop()); $('record').textContent = 'Record a hum'; $('record').classList.remove('on'); if (turn !== busy) return;
     try { await openSound(await new Blob(parts, { type: r.mimeType }).arrayBuffer(), 'your recording', 'My Tune', turn); } catch (e) { if (turn === busy) say(e.message, true); }
   };
   r.start(); $('record').textContent = 'Stop recording (0s)'; $('record').classList.add('on'); say('Recording. Hum, whistle or sing one tune, then press stop.');
@@ -149,9 +150,11 @@ function change(what) { history.push(JSON.stringify([...edits])); const e = { mo
 const nudge = (by) => change((e) => { e.move += by; }), remove = () => change((e) => { e.gone = !e.gone; });
 
 // ---- sound -------------------------------------------------------------------------
+// An iPhone's silent switch mutes a page's sound unless the page says that it plays music
+const session = (type) => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {} };
 const context = () => { audio ??= new AudioContext(); if (audio.state === 'suspended') audio.resume().catch(() => {}); return audio; };
 function start(data, rate, button, move) {
-  stop(); const c = context(); let buffer = data; if (data instanceof Float32Array) { buffer = c.createBuffer(1, data.length, rate); buffer.copyToChannel(data, 0); }
+  stop(); session('playback'); const c = context(); let buffer = data; if (data instanceof Float32Array) { buffer = c.createBuffer(1, data.length, rate); buffer.copyToChannel(data, 0); }
   const node = c.createBufferSource(); node.buffer = buffer; node.connect(c.destination); node.start(); const me = playing = { node, button, label: button?.textContent, from: c.currentTime + (c.outputLatency || 0) };
   if (button) button.textContent = 'Stop'; node.onended = () => { if (playing === me) stop(); };
   if (move) { const step = () => { if (playing !== me) return; move(Math.max(0, c.currentTime - me.from)); requestAnimationFrame(step); }; step(); }

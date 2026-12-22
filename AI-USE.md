@@ -29,8 +29,8 @@ I check the work by using it: my own tunes through the page, and the results by 
 - Tunes the 73 songs of the Two Voices series here and with Two Voices' own compiler. Every note has to match.
 - Makes 282 songs, 280 of them with random rhythms in seven time signatures, compiles their files with Two Voices' compiler, and compares every note.
 - Compares the loudness of each TV frame with a recording of the Christmas cartridge, made in Two Voices' emulator.
-- Finds the notes in computer-made hums, whistles and plucked strings: low, flat, with vibrato and slides, speeding up, and loose with time. These are easier than a real voice in a real room.
-- Opens the page in Chrome with no window, opens a MIDI file and a recording, records from a pretend microphone, fixes notes, plays, and saves both files. It checks that the page asks the network for nothing, is refused if it tries, and fits a phone.
+- Finds the notes in computer-made hums, whistles and plucked strings: low, flat, very quiet, with vibrato and slides, speeding up, and loose with time. These are easier than a real voice in a real room.
+- Opens the page in Chrome with no window, opens a MIDI file and a recording, records from a pretend microphone and checks that it is switched off afterwards, fixes notes, plays, and saves both files. It checks that the page asks the network for nothing, is refused if it tries, and fits a phone.
 
 Mistakes may remain. If you find one, please [open an issue](https://github.com/retroverse-studios/song-to-atari/issues) or send a pull request.
 

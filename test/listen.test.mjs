@@ -1,11 +1,11 @@
 // Finding the notes: in recordings and in MIDI files.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { findBeat, findNotes, resample, trackPitch } from '../src/core/hum.js';
+import { findBeat, findNotes, level, resample, trackPitch } from '../src/core/hum.js';
 import { pickParts, readMidi, topLine } from '../src/core/midi.js';
 import { ODE, RATE, midiFile, placed, sing, timed } from './voices.mjs';
 
-const hear = async (pcm, rate = RATE) => findNotes(await trackPitch(resample(pcm, rate)));
+const hear = async (pcm, rate = RATE) => findNotes(await trackPitch(level(resample(pcm, rate))));
 const intervals = (l) => l.map((n) => n.midi - l[0].midi);
 async function check(tune, singer, timing) {
   const want = timed(tune, timing), got = await hear(sing(want, singer));
@@ -17,6 +17,9 @@ async function check(tune, singer, timing) {
 test('a hummed tune, with repeated notes, slides and vibrato', () => check(ODE, {}));
 test('a low voice', () => check(ODE.map(([m, b]) => [m - 19, b]), {}));
 test('a voice a third of a semitone flat', () => check(ODE, { flat: 0.34 }));
+test('a hum too quiet to see on a meter, with a knock on the microphone', async () => {
+  const want = timed(ODE); for (const gain of [0.01, 0.002]) { const pcm = sing(want).map((x) => x * gain); pcm.fill(0.5, 2000, 2200); assert.deepEqual(intervals(await hear(pcm)), intervals(want)); }
+});
 test('a whistle', () => check(ODE.map(([m, b]) => [m + 27, b]), { kind: 'whistle', vibrato: 0.15 }));
 test('a plucked string', () => check(ODE, { kind: 'string' }, { gap: 0.01 }));
 test('silence and noise have no notes', async () => {

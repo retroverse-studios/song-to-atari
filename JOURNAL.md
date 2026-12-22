@@ -41,3 +41,9 @@ The idea note did not say which step the note fixing belonged to. The model put 
 ### 6. Going public
 
 Michael set up the address and asked whether the project needed a landing page. The tool is the front page, so a visitor can press Play straight away. He said yes to publishing, and the repo and site went up the same day.
+
+### 7. A last look after publishing
+
+- A very quiet hum was missed altogether, because the page compared it with a fixed loudness. Quiet recordings are now turned up first.
+- Pressing Record twice while the browser was asking for permission could leave a microphone on, and so could opening a file while recording. Both now switch it off, and a test checks it.
+- An iPhone's silent switch mutes sound made by web pages. The page now says that it plays music, which should get round that. No program here can test it.
