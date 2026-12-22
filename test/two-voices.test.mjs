@@ -6,7 +6,7 @@ import { describe, test } from 'node:test';
 import { promisify } from 'node:util';
 import { SAMPLES, compile, registers, sound } from '../src/core/play.js';
 import { bassLine, makeSong, melody, songFile } from '../src/core/song.js';
-import { events, tune } from '../src/core/tuning.js';
+import { KEYS, events, reach, tune } from '../src/core/tuning.js';
 import { AMAZING, ODE } from './voices.mjs';
 
 const TWO = process.env.TWO_VOICES || '../two-voices', there = fs.existsSync(TWO + '/tools/songc.py') ? {} : { skip: 'needs ../two-voices' };
@@ -22,7 +22,7 @@ const same = (ours, theirs, name) => { ours.lines.forEach((l, i) => assert.deepE
 describe('beside Two Voices', { concurrency: true }, () => {
 test("the tuning search gives every song in Two Voices the notes songc.py gives it", there, async () => {
   const files = fs.readdirSync(TWO + '/songs').filter((f) => /^[a-z].*\.txt$/.test(f)).map((f) => `${TWO}/songs/${f}`); let n = 0;
-  for (const s of await ask('parse', files)) { const fit = tune(s.mel, s.bass); assert.deepEqual([fit.key, fit.octave, fit.shift], [s.key, s.octave, s.shift], s.title); same({ lines: [events(fit.melody, s.tempo), events(fit.bass, s.tempo)] }, s, s.title); n++; }
+  for (const s of await ask('parse', files)) { const fit = tune(s.mel.map(([m, u], i) => [m, u, i, s.leans[i]]), s.bass, s.transpose); assert.deepEqual([fit.key, fit.octave, fit.shift], [s.key, s.octave, s.shift], s.title); same({ lines: [events(fit.melody, s.tempo), events(fit.bass, s.tempo)] }, s, s.title); n++; }
   assert.ok(n > 40, `${n} songs`); console.log(n, 'songs compared');
 });
 
@@ -35,7 +35,11 @@ function wild(time) {            // any rhythm at all, over bar lines, with rest
 let i = 1;
 test('song files compile in Two Voices, and play the same notes there as here', there, async () => {
   fs.mkdirSync('build/songs', { recursive: true });
-  const songs = [{ title: 'Ode to Joy', notes: units(ODE) }, { title: 'Amazing Grace', notes: units(AMAZING), time: '3/4', first: 4, bpm: 84 }, ...['4/4', '3/4', '2/4', '6/8', '3/8', '5/4', '7/4'].flatMap((t) => Array.from({ length: 40 }, () => wild(t)))].map((s) => compile(makeSong(s)));
+  let keyed = 0; const songs = [{ title: 'Ode to Joy', notes: units(ODE) }, { title: 'Amazing Grace', notes: units(AMAZING), time: '3/4', first: 4, bpm: 84 }, ...['4/4', '3/4', '2/4', '6/8', '3/8', '5/4', '7/4'].flatMap((t) => Array.from({ length: 40 }, () => wild(t)))].map((s, k) => {
+    if (k % 3 === 0) s.notes = s.notes.map((n) => ({ ...n, lean: [undefined, '+', '-'][dice(3)] }));             // the other note, here and there
+    const plain = makeSong(s), key = KEYS[dice(12)]; if (k % 2 || reach(melody(plain), key) === null) return compile(plain); keyed++; return compile(makeSong({ ...s, transpose: key }));
+  });
+  assert.ok(keyed > 60, `${keyed} songs in a chosen key`);
   const files = songs.map((c, k) => { const f = `build/songs/${k}.txt`; fs.writeFileSync(f, songFile(c.song)); return f; });
   const theirs = await ask('compile', files); assert.equal(theirs.length, songs.length);
   songs.forEach((c, k) => { assert.deepEqual(melody(c.song).map(([m, u]) => [m, u]), theirs[k].mel, files[k]); assert.deepEqual(bassLine(c.song), theirs[k].bass, files[k]); same(c, theirs[k], files[k]); });

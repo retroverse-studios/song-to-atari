@@ -2,10 +2,11 @@
 // (two-voices/tools/songc.py) accepts. The song file and what the page plays both come from
 // the song made here, so they cannot differ.
 import { rootsFromBass, rootsFromTune } from './harmony.js';
+import { reach } from './tuning.js';
 
 export const TIMES = ['4/4', '3/4', '2/4', '6/8'];
 export const MOST_NOTES = 255;
-const LETTERS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+export const LETTERS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LENGTHS = [[24, 'w.'], [16, 'w'], [12, 'h.'], [8, 'h'], [6, 'q.'], [4, 'q'], [3, 'e.'], [2, 'e'], [1, 's']];
 const single = (u) => LENGTHS.some(([n]) => n === u);
 export const noteName = (midi) => LETTERS[((midi % 12) + 12) % 12] + (Math.floor(midi / 12) - 1);
@@ -48,13 +49,15 @@ function fit(notes) {
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 
 /**
- * notes   the tune: [{ id, at, len, midi }] in sixteenths, `at` counted from any bar line
+ * notes   the tune: [{ id, at, len, midi, lean }] in sixteenths, `at` counted from any bar line;
+ *         lean: '+' or '-' for the console's note just above or below, not the nearest
  * bass    a bass part the same way, or null to work one out from the tune
  * time    '4/4' and so on; first: units from 0 to a bar line
  * bpm     quarter notes a minute; grid: 1 (sixteenths), 2 (eighths) or 0 to choose
+ * transpose  the key, in semitones from the tune's own, or null to choose the best in tune
  * fromBar, bars   the piece of the tune to use, counting from the bar with its first note
  */
-export function makeSong({ title = 'My Tune', source = '', notes, bass = null, time = '4/4', first = 0, bpm = 100, grid = 0, fromBar = 1, bars = 0 }) {
+export function makeSong({ title = 'My Tune', source = '', notes, bass = null, time = '4/4', first = 0, bpm = 100, grid = 0, fromBar = 1, bars = 0, transpose = null }) {
   if (!notes.length) throw new Error('There are no notes in the tune.');
   const { full, beat } = bar(time), step = grid || bestGrid(notes); let line = snap(notes, step).map((n) => ({ ...n, at: n.at - first }));
   const barOf = (at) => Math.floor(at / full), zero = barOf(line[0].at), total = barOf(line.at(-1).at) - zero + 1;
@@ -71,16 +74,16 @@ export function makeSong({ title = 'My Tune', source = '', notes, bass = null, t
   const speed = (units) => { const s = 4 / gcd(units, 4), least = Math.ceil(16 / Math.min(...line.map((n, i) => (line[i + 1]?.at ?? n.at + 16) - n.at)) / s) * s; return Math.max(least, Math.min(Math.floor(60 / s) * s, Math.round(3595 / bpm / s) * s), s); };   // 60: a whole note must fit in 255 frames
   const written = (tempo) => {
     const longest = Math.floor(255 / (tempo / 4)), out = []; let now = line[0].at;
-    const put = (midi, units, id) => {        // splits at bar lines; a note may carry over one
+    const put = (midi, units, id, lean) => {        // splits at bar lines; a note may carry over one
       let left = units, tied = false;
       while (left > 0) {
         const b = barOf(now), room = (b + 1) * full - now; let use = Math.min(left, room);
         if (midi !== null && tied && !single(use)) { use = LENGTHS.find(([n]) => n < use)[0]; left = use; }   // the format carries over one plain length
-        (out[b] ??= []).push({ midi, units: use, id, tied }); now += use; left -= use; tied = midi !== null;
+        (out[b] ??= []).push({ midi, units: use, id, tied, lean }); now += use; left -= use; tied = midi !== null;
       }
     };
     line.forEach((n, i) => {
-      if (n.at > now) put(null, n.at - now); const end = Math.min(n.at + n.len, line[i + 1]?.at ?? stop); put(n.midi, Math.min(end - n.at, longest), n.id);
+      if (n.at > now) put(null, n.at - now); const end = Math.min(n.at + n.len, line[i + 1]?.at ?? stop); put(n.midi, Math.min(end - n.at, longest), n.id, n.lean);
     });
     const list = Object.keys(out).map(Number).sort((a, b) => a - b), a = list[0], z = list.at(-1);
     return { a, bars: Array.from({ length: z - a + 1 }, (_, i) => out[a + i]) };
@@ -106,12 +109,14 @@ export function makeSong({ title = 'My Tune', source = '', notes, bass = null, t
   // The coarsest steps the lengths allow give the closest speed
   const units = [...melody(song), ...bassLine(song)].reduce((g, [, u]) => gcd(g, u), 0), better = speed(units);
   if (better !== tempo && Math.max(...bassLine(song).map(([, u]) => u)) * better / 4 <= 255) { const again = written(better); if (JSON.stringify(again.bars) === JSON.stringify(made)) song.tempo = better; }
+  song.transpose = transpose === null ? null : reach(melody(song), transpose);
+  if (transpose !== null && song.transpose === null) throw new Error('This tune covers too wide a range for that key. Choose another.');
   return song;
 }
 
 // The tune as [pitch, sixteenths, id], ties joined, as songc.py's parse_melody has it.
 export function melody(song) {
-  const out = []; for (const b of song.bars) for (const n of b) { if (n.tied) out.at(-1)[1] += n.units; else out.push([n.midi, n.units, n.id]); } return out;
+  const out = []; for (const b of song.bars) for (const n of b) { if (n.tied) out.at(-1)[1] += n.units; else out.push([n.midi, n.units, n.id, n.lean]); } return out;
 }
 
 // The bass as [pitch, sixteenths]: a port of songc.py's parse_chords and place_bass.
@@ -145,10 +150,10 @@ const plainText = (t) => t.replace(/#/g, ' ').replace(/\s+/g, ' ').trim();
 export function songFile(song) {
   const rows = (cells) => { const out = []; for (let i = 0; i < cells.length; i += 4) out.push('  ' + cells.slice(i, i + 4).join(' | ') + (i + 4 < cells.length ? ' |' : '')); return out; };
   const { beat } = bar(song.time);
-  const notes = song.bars.map((b) => b.map((n) => (n.tied ? '~' : n.midi === null ? 'R' : noteName(n.midi)) + lengthName(n.units)).join(' '));
+  const notes = song.bars.map((b) => b.map((n) => (n.tied ? '~' : n.midi === null ? 'R' : noteName(n.midi)) + lengthName(n.units) + (n.tied ? '' : n.lean ?? '')).join(' '));
   // A length in beats. The last chord of a short bar may not be whole beats: it takes what is left
   const chords = song.chords.map((c) => (c ? c.map(({ pc, units }) => LETTERS[pc] + (c.length > 1 && units % beat === 0 ? ':' + units / beat : '')).join(' ') : '-'));
   return ['# A Two Voices song file, made with Song to Atari.', '# The format is described in two-voices/SPECIFICATION.md, section 5.', '',
     'volume: MY SONGS', '', `song: ${plainText(song.title) || 'My Tune'}`, `title: ${titleLines(song.title).join(' / ')}`, `source: ${plainText(song.source) || 'Made with Song to Atari'}`,
-    `time: ${song.time}`, `tempo: ${song.tempo}`, 'melody:', ...rows(notes), 'chords:', ...rows(chords), 'words: none', 'end', ''].join('\n');
+    `time: ${song.time}`, `tempo: ${song.tempo}`, ...(song.transpose === null ? [] : [`transpose: ${song.transpose > 0 ? '+' : ''}${song.transpose}`]), 'melody:', ...rows(notes), 'chords:', ...rows(chords), 'words: none', 'end', ''].join('\n');
 }

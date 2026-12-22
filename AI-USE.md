@@ -12,7 +12,7 @@ No AI model runs in the page. The notes in a recording are found by ordinary sig
 
 ## What I did
 
-The idea is mine: bring a piece of music, and hear the Atari play its tune and a bass on its two channels. I decided that it should be a project of its own, beside Two Voices, that visitors' songs never leave their browser, and the order to build it in. [`JOURNAL.md`](JOURNAL.md) records the decisions as they happen.
+The idea is mine: bring a piece of music, and hear the Atari play its tune and a bass on its two channels. I decided that it should be a project of its own, beside Two Voices, that visitors' songs never leave their browser, and the order to build it in. I asked whether the flat or sharp note should be a choice, and agreed to the two choices the page now has: the key, and the other note for one that sounds sour. [`JOURNAL.md`](JOURNAL.md) records the decisions as they happen.
 
 ## What AI did not make
 
@@ -26,11 +26,11 @@ I check the work by using it: my own tunes through the page, and the results by 
 
 `make test` does these:
 
-- Tunes the 73 songs of the Two Voices series here and with Two Voices' own compiler. Every note has to match.
-- Makes 282 songs, 280 of them with random rhythms in seven time signatures, compiles their files with Two Voices' compiler, and compares every note.
+- Tunes every song in the Two Voices folder, except its rounds, here and with Two Voices' own compiler. Every note has to match.
+- Makes 282 songs, 280 of them with random rhythms in seven time signatures, many in a chosen key or with notes made flat or sharp on purpose, compiles their files with Two Voices' compiler, and compares every note.
 - Compares the loudness of each TV frame with a recording of the Christmas cartridge, made in Two Voices' emulator.
 - Finds the notes in computer-made hums, whistles and plucked strings: low, flat, very quiet, with vibrato and slides, speeding up, and loose with time. These are easier than a real voice in a real room.
-- Opens the page in Chrome with no window, opens a MIDI file and a recording, records from a pretend microphone and checks that it is switched off afterwards, fixes notes, plays, and saves both files. It checks that the page asks the network for nothing, is refused if it tries, and fits a phone.
+- Opens the page in Chrome with no window, opens a MIDI file and a recording, records from a pretend microphone and checks that it is switched off afterwards, chooses a key and the other note, fixes notes, plays, and saves both files. It checks that the page asks the network for nothing, is refused if it tries, and fits a phone.
 
 Mistakes may remain. If you find one, please [open an issue](https://github.com/retroverse-studios/song-to-atari/issues) or send a pull request.
 

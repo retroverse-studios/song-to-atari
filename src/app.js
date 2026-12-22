@@ -1,13 +1,15 @@
 // The page: a MIDI file, a recording or the microphone in; the Atari's version out.
+import { findKey } from './core/harmony.js';
 import { findBars, findBeat, findNotes, level, resample, trackPitch } from './core/hum.js';
 import { pickParts, readMidi, topLine } from './core/midi.js';
 import { FPS, SAMPLES, WAV_RATE, compile, registers, sound } from './core/play.js';
-import { TIMES, bar, bestGrid, makeSong, melody, noteName, plainTime, snap, songFile } from './core/song.js';
+import { LETTERS, TIMES, bar, bestGrid, makeSong, melody, noteName, plainTime, snap, songFile } from './core/song.js';
+import { KEYS, reach } from './core/tuning.js';
 import { wav } from './core/wav.js';
 
 const $ = (id) => document.getElementById(id), LONGEST = 120;             // seconds of recording
 const pause = () => new Promise((r) => setTimeout(r, 30));
-let src, edits = new Map(), history = [], made = null, chosen = null, pcm = null, audio = null, playing = null, recorder = null, busy = 0;
+let src, edits = new Map(), swaps = new Map(), history = [], made = null, chosen = null, pcm = null, audio = null, playing = null, recorder = null, busy = 0;
 
 const say = (text, bad) => { $('msg').textContent = text; $('msg').classList.toggle('bad', !!bad); };
 const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
@@ -17,7 +19,7 @@ const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 // { id, at, len, midi } in sixteenths. Slow songs are written in notes twice as long, since
 // the cartridge holds a note for at most 255 frames.
 function open(next) {
-  stop(); src = next; edits = new Map(); history = []; chosen = null; pcm = null;
+  stop(); src = next; edits = new Map(); swaps = new Map(); $('key').value = ''; history = []; chosen = null; pcm = null;
   $('title').value = src.title; $('partbox').hidden = src.kind !== 'midi'; $('mine').hidden = !src.recording;
   if (src.kind === 'midi') {
     for (const [id, none] of [['tunepart', null], ['basspart', 'Worked out from the tune']]) {
@@ -88,12 +90,25 @@ async function record() {
 
 // ---- the song -----------------------------------------------------------------------
 const edited = () => src.tune.filter((n) => !edits.get(n.id)?.gone).map((n) => ({ ...n, midi: n.midi + (edits.get(n.id)?.move ?? 0) }));
+// swaps: for a pitch, "the other one" of the two Atari notes either side of it, and the tuning
+// it was chosen in. In any other tuning those two notes are different ones, so it rests.
+let resting = 0;
+function build() {
+  const make = (map) => compile(makeSong({ title: $('title').value, source: src.kind === 'example' ? 'Beethoven, Ninth Symphony, 1824. Public domain' : `Made with Song to Atari from ${src.name}`, notes: edited().map((n) => ({ ...n, lean: map.get(n.midi)?.lean })), bass: src.bass, time: $('time').value, first: firstLine(), bpm: +$('bpm').value, grid: +$('grid').value, fromBar: Math.round(+$('from').value) || 1, bars: Math.round(+$('bars').value) || 0, transpose: $('key').value === '' ? null : +$('key').value }));
+  const all = make(swaps), used = new Map([...swaps].filter(([, s]) => s.key === all.fit.key && s.shift === all.fit.shift)); resting = swaps.size - used.size;
+  return resting ? make(used) : all;
+}
+function keys() {
+  const { root, minor } = findKey(edited()), name = (k) => `${LETTERS[(root + k + 24) % 12]} ${minor ? 'minor' : 'major'}`, now = $('key').value, line = melody(made.song);
+  const from = (k) => (k === 0 ? 'as it came' : `${Math.abs(k)} ${k > 0 ? 'higher' : 'lower'}`);
+  $('key').replaceChildren(new Option(`Choose for me${now === '' ? ` (${name(made.fit.key)})` : ''}`, ''), ...KEYS.map((k) => { const o = new Option(`${name(k)}, ${from(k)}`, k); o.disabled = reach(line, k) === null; return o; })); $('key').value = now;
+}
 function redo() {
   pcm = null; stop();
   try {
     if (!edited().length) throw new Error('Every note is deleted. Press Undo.');
-    made = compile(makeSong({ title: $('title').value, source: src.kind === 'example' ? 'Beethoven, Ninth Symphony, 1824. Public domain' : `Made with Song to Atari from ${src.name}`, notes: edited(), bass: src.bass, time: $('time').value, first: firstLine(), bpm: +$('bpm').value, grid: +$('grid').value, fromBar: Math.round(+$('from').value) || 1, bars: Math.round(+$('bars').value) || 0 }));
-    if ($('msg').classList.contains('bad')) say('');
+    made = build();
+    keys(); if ($('msg').classList.contains('bad')) say('');
   } catch (e) { made = null; say(e.message, true); }
   draw();
 }
@@ -109,10 +124,10 @@ function draw() {
     const size = b.reduce((s, n) => s + n.units, 0), line = add('bar', at, size, 0); line.textContent = i + song.fromBar; at += size;
   });
   const total = at; at = 0;
-  for (const { tone, units, id, err } of fit.melody) {
+  for (const { tone, units, id, err, lean, other } of fit.melody) {
     if (tone) {
       const midi = melodyPitch(id), e = add('note', at, units, y(midi), 'button'), sour = Math.abs(err) > 35; e.type = 'button'; e.dataset.id = id; e.style.height = H + 'px'; e.style.background = COLOURS[midi % 12]; e.classList.toggle('sour', sour);
-      e.tabIndex = -1; e.setAttribute('aria-pressed', id === chosen); e.setAttribute('aria-label', `${noteName(midi)}, bar ${barAt(at)}${sour ? ', out of tune on the Atari' : ''}`); low.push({ id, at, units, e, tone, err, midi });
+      e.tabIndex = -1; e.setAttribute('aria-pressed', id === chosen); e.setAttribute('aria-label', `${noteName(midi)}, bar ${barAt(at)}${sour ? ', out of tune on the Atari' : ''}`); low.push({ id, at, units, e, tone, err, midi, other, swapped: swaps.get(midi)?.lean === lean && Math.abs(other?.err ?? Infinity) < Math.abs(err) });
     }
     at += units;
   }
@@ -124,7 +139,7 @@ function draw() {
   if (focus !== undefined) low.find((n) => String(n.id) === focus)?.e.focus({ preventScroll: true });
   $('bpmout').textContent = `${Math.round(FPS * 60 / song.tempo)} beats a minute`;
   const secs = Math.round(made.frames / FPS);
-  $('about').textContent = `${count(heights.length, 'note')}, ${count(song.bars.length, 'bar')}, ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}. On average the tune is ${Math.round(fit.average)} cents out, and the worst note ${Math.round(fit.worst)}. (From one piano key to the next is 100.)` + (song.cut ? ` It stops at bar ${song.fromBar + song.bars.length - 1} of ${song.total}, because a song can have 255 notes. To use another part of it, change the first bar.` : '');
+  $('about').textContent = `${count(heights.length, 'note')}, ${count(song.bars.length, 'bar')}, ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}. On average the tune is ${Math.round(fit.average)} cents out, and the worst note ${Math.round(fit.worst)}. (From one piano key to the next is 100.)` + (song.cut ? ` It stops at bar ${song.fromBar + song.bars.length - 1} of ${song.total}, because a song can have 255 notes. To use another part of it, change the first bar.` : '') + (resting ? ' The tuning has changed, so any other notes you had chosen are back to the nearest.' : '');
   fix();
 }
 // The song may have moved the tune by octaves; show the pitch as the visitor knows it
@@ -137,17 +152,25 @@ function ghosts(from, total) {
 }
 
 // ---- fixing notes ------------------------------------------------------------------
+const off = (err) => (Math.abs(err) < 5 ? 'in tune' : `${Math.round(Math.abs(err))} cents ${err > 0 ? 'sharp' : 'flat'}`);
 function fix() {
-  const n = layout?.notes.find((x) => x.id === chosen), on = !!made && !!n; for (const id of ['up', 'down', 'delete']) $(id).disabled = !on; $('undo').disabled = !history.length; $('delete').textContent = on && n.gone ? 'Put it back' : 'Delete';
+  const n = layout?.notes.find((x) => x.id === chosen), on = !!made && !!n; for (const id of ['up', 'down', 'delete']) $(id).disabled = !on; $('other').disabled = !on || !n.other; $('other').textContent = on && n.swapped ? 'Back to the nearest' : 'Try the other one'; $('undo').disabled = !history.length; $('delete').textContent = on && n.gone ? 'Put it back' : 'Delete';
   if (on && n.gone) $('up').disabled = $('down').disabled = true;
-  $('which').textContent = !on ? 'Choose a note to fix it.' : n.gone ? 'This note is deleted.' : `${noteName(n.midi)} in bar ${barAt(n.at)}. ${Math.abs(n.err) < 5 ? 'In tune.' : `The Atari plays it ${Math.round(Math.abs(n.err))} cents ${n.err > 0 ? 'sharp' : 'flat'}.`}`;
+  $('which').textContent = !on ? 'Choose a note to fix it.' : n.gone ? 'This note is deleted.' : `${noteName(n.midi)} in bar ${barAt(n.at)}. ${Math.abs(n.err) < 5 ? 'In tune.' : `The Atari plays it ${off(n.err)}.`}${n.other ? ` The other one is ${off(n.other.err)}.` : ''}`;
 }
 function choose(id, hear = true) {
   chosen = id; for (const n of layout.notes) { n.e.setAttribute('aria-pressed', n.id === id); n.e.tabIndex = n.id === id ? 0 : -1; if (n.id === id) { if (document.activeElement !== n.e) n.e.focus({ preventScroll: true }); n.e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); if (hear && n.tone && !playing?.button) blip(n.tone); } }
   fix();
 }
-function change(what) { history.push(JSON.stringify([...edits])); const e = { move: 0, gone: false, ...edits.get(chosen) }; what(e); edits.set(chosen, e); redo(); if (made) { const n = layout.notes.find((x) => x.id === chosen); if (n) choose(chosen); } }
-const nudge = (by) => change((e) => { e.move += by; }), remove = () => change((e) => { e.gone = !e.gone; });
+function change(what) { history.push(JSON.stringify([[...edits], [...swaps]])); what(); redo(); if (made && layout.notes.some((x) => x.id === chosen)) choose(chosen); }
+const edit = (what) => change(() => { const e = { move: 0, gone: false, ...edits.get(chosen) }; what(e); edits.set(chosen, e); });
+// Every note of the same pitch changes together: one note heard two ways sounds like a mistake
+function swap() {
+  const n = layout.notes.find((x) => x.id === chosen), { key, shift } = made.fit;
+  change(() => { if (n.swapped) swaps.delete(n.midi); else swaps.set(n.midi, { lean: n.other.lean, key, shift }); });
+  const same = layout.notes.filter((x) => !x.gone && x.midi === n.midi).length; say(`${same === 1 ? `The one ${noteName(n.midi)} in the tune now uses` : `All ${same} ${noteName(n.midi)} notes now use`} ${n.swapped ? 'the nearest note' : 'the other note'}.`);
+}
+const nudge = (by) => edit((e) => { e.move += by; }), remove = () => edit((e) => { e.gone = !e.gone; });
 
 // ---- sound -------------------------------------------------------------------------
 // An iPhone's silent switch mutes a page's sound unless the page says that it plays music
@@ -185,9 +208,9 @@ for (const t of ['dragleave', 'drop']) addEventListener(t, (e) => { e.preventDef
 addEventListener('drop', (e) => { if (e.dataTransfer?.files[0]) openFile(e.dataTransfer.files[0]); });
 $('record').onclick = record; $('play').onclick = play; $('mine').onclick = () => (playing?.button === $('mine') ? stop() : start(src.recording, 0, $('mine')));
 $('wav').onclick = () => save(wav(samples(), WAV_RATE), 'audio/wav', '-atari.wav'); $('file').onclick = () => save(songFile(made.song), 'text/plain', '.txt');
-$('up').onclick = () => nudge(1); $('down').onclick = () => nudge(-1); $('delete').onclick = remove; $('undo').onclick = () => { edits = new Map(JSON.parse(history.pop())); redo(); };
-$('tunepart').onchange = () => { usePart(); edits = new Map(); history = []; chosen = null; $('from').value = 1; $('bars').value = ''; pickups(src.first); redo(); }; $('basspart').onchange = () => { usePart(); redo(); };
-$('time').onchange = () => { pickups(src.first); redo(); }; for (const id of ['pickup', 'grid', 'from', 'bars', 'title']) $(id).onchange = redo; $('bpm').oninput = redo;
+$('up').onclick = () => nudge(1); $('down').onclick = () => nudge(-1); $('delete').onclick = remove; $('undo').onclick = () => { [edits, swaps] = JSON.parse(history.pop()).map((l) => new Map(l)); redo(); }; $('other').onclick = swap;
+$('tunepart').onchange = () => { usePart(); edits = new Map(); swaps = new Map(); history = []; chosen = null; $('from').value = 1; $('bars').value = ''; pickups(src.first); redo(); }; $('basspart').onchange = () => { usePart(); redo(); };
+$('time').onchange = () => { pickups(src.first); redo(); }; for (const id of ['key', 'pickup', 'grid', 'from', 'bars', 'title']) $(id).onchange = redo; $('bpm').oninput = redo;
 $('roll').addEventListener('click', (e) => { const id = e.target.dataset?.id; if (id !== undefined) choose(+id); });
 $('roll').addEventListener('keydown', (e) => {
   const i = layout.notes.findIndex((n) => n.id === chosen), go = { ArrowRight: 1, ArrowLeft: -1 }[e.key], n = layout.notes[i];

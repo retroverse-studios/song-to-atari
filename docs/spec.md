@@ -51,6 +51,19 @@ Two Voices' song format takes one chord root for each stretch of a bar and build
 - With a bass part, the root is the note the part leans on in each half bar (each bar, in 3/4 and 2/4).
 - Without one, the page finds the key and picks from its plain chords the ones that suit the tune and follow each other as they do in folk songs.
 
+### Flat, sharp and the key
+
+Most pitches fall between two notes the console can play, one a little flat and one a little sharp. By default the page tries every key and small shifts of the whole song, keeps the version most in tune, and gives each note the nearer of its two.
+
+Two choices are the visitor's:
+
+- **Key.** "Choose for me", or any of the twelve, named from the key the page hears in the tune. A chosen key moves the tune as little as the console's range allows. The song can still shift by up to half a semitone, to be better in tune.
+- **The other one.** For a note that sounds sour, the console's note on the other side of the pitch. It changes every note of that pitch in the tune. The search ignores these choices, so they never change the key. They hold only for the tuning they were made in: if the tuning changes, the two notes on offer are different ones and the page goes back to the nearest. If the old tuning returns, so do they.
+
+There is no "always flat", "always sharp", "random" or "sharp when rising, flat when falling". They were measured and turned down; the figures are in the [journal](../JOURNAL.md).
+
+The song file carries both, as `transpose: +2` and a `+` or `-` at the end of a note, so the cartridge plays what the page plays.
+
 ### One song, two outputs
 
 The page makes a Two Voices song, and both the sound and the file come from it, so the two cannot differ. `src/core/tuning.js` and the bass in `src/core/song.js` are ports of parts of Two Voices' compiler, `songc.py`. The sound follows the cartridge's own rules: a note starts loud, loses a step of volume every four TV frames, and goes silent for its last two.
@@ -65,7 +78,7 @@ The song format sets some limits:
 
 ### Fixing notes
 
-Kept small: choose a note, move it up or down, delete it, undo. No full editor. Notes the Atari can only play more than 35 cents out are striped.
+Kept small: choose a note, move it up or down, delete it, undo. Choosing the other note (above) sits beside them. No full editor. Notes the Atari can only play more than 35 cents out are striped.
 
 ## Stage 2: words and a cartridge
 
@@ -86,7 +99,9 @@ Speech recognition does worse with singing than with speech, and worse again ove
 ## Other ideas
 
 - A silent, flashing beat to hum along to, which would make the rhythm easier to find.
-- Choosing the chords.
+- Choosing the chords, a simpler bass, or no bass.
+- Counting long notes for more when judging how well a song is in tune, since a long sour note is easier to hear.
+- Choosing the tone. The page picks between two of the console's sounds by tuning alone.
 
 ## Not included
 

@@ -47,3 +47,38 @@ Michael set up the address and asked whether the project needed a landing page. 
 - A very quiet hum was missed altogether, because the page compared it with a fixed loudness. Quiet recordings are now turned up first.
 - Pressing Record twice while the browser was asking for permission could leave a microphone on, and so could opening a file while recording. Both now switch it off, and a test checks it.
 - An iPhone's silent switch mutes sound made by web pages. The page now says that it plays music, which should get round that. No program here can test it.
+
+### 8. Flat or sharp?
+
+Michael asked about the moments when a note falls between two the Atari can play. Should the visitor choose what happens: random, always flat, always sharp, or sharp when the tune rises and flat when it falls? And what other choices are being made for them?
+
+The model measured the rules on the tunes of 73 Two Voices songs, in the key the page had picked. A cent is a hundredth of the step between two piano keys, and past 50 a note is nearer to the wrong key.
+
+| Rule | Average error | Notes more than 50 cents out | Pitches heard more than one way |
+| --- | --- | --- | --- |
+| Nearest (what the page does) | 11 cents | 0.1% | 0 of 593 |
+| Always flat | 38 | 39% | 0 |
+| Always sharp | 47 | 47% | 0 |
+| Random | 44 | 46% | 429 |
+| Sharp when rising, flat when falling | 41 | 41% | 324 |
+
+Always sharp came close when the key was searched again to suit it (13 cents against 10), because shifting the whole song down undoes most of the rule. Only about 7 notes in 100 are near toss-ups, and using the rising and falling rule for those alone changed almost nothing. So none of these became an option.
+
+The key matters more. Averaged over the songs, the best key is 9 cents out, a middling one 16 and the worst 24.
+
+**Agreed.** Michael said yes to two choices, with a matching setting for each in Two Voices' song format, and asked for the decisions to be written down:
+
+- the key, with "Choose for me" as the default;
+- a "Try the other one" button for a note that sounds sour.
+
+**Left for later.** The model also listed these: counting long notes for more, choosing the chords or a simpler bass, choosing the tone, and what happens to notes too high or low for the console, which now move by an octave.
+
+**Decided by the model while building it:**
+
+- The button changes every note of the same pitch. The measurements showed that random and rising-or-falling rules make one pitch sound two ways, which comes across as a mistake.
+- The search for a key ignores the button. Otherwise fixing one note could move the whole song.
+- A choice made with the button rests if the tuning changes, because the two notes on offer are then different ones.
+- The song file says "the one above" or "the one below", with `+` or `-`, and not "the other one". That means the same thing whatever the tuning.
+- A chosen key fixes the semitone only. The search may still shift the song by up to half a semitone.
+
+**Checks.** All ten Two Voices volumes compile to exactly the same files as before the change. A test cartridge with a fixed key and every fifth note marked was built from Originals and run through Two Voices' own cartridge test. It passed all 368 checks. The page test caught one slip: choosing another part of a MIDI file threw away the chosen key.

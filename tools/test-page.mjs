@@ -23,15 +23,22 @@ try {
 
   await c.choose('build/band.mid'); assert.ok(await c.until('document.getElementById("msg").textContent.startsWith("band.mid: 2 parts")', 5000), 'the MIDI file opens');
   assert.deepEqual(await notes(), ODE.map(([m]) => letters(m + 12))); assert.equal(await c.js('document.getElementById("basspart").selectedOptions[0].textContent'), 'Fingered (4 notes)'); assert.match(await text('bpmout'), /^9[4-8] /);
+  // the other note, for every note of the pitch, and the key
+  const which = () => text('which'), about = () => text('about'), before = await about(); assert.equal(await c.js('document.getElementById("other").disabled'), true); await c.js('document.querySelector(".note").click()');
+  const [, one, two] = (await which()).match(/^E5 in bar 1\. (?:The Atari plays it (.+?)|In tune)\. The other one is (.+?)\.$/); await click('other'); assert.equal(await text('other'), 'Back to the nearest'); assert.equal(await text('msg'), 'All 9 E5 notes now use the other note.');
+  assert.ok((await which()).includes(`The Atari plays it ${two}.`), one); assert.notEqual(await about(), before); await c.shot('build/other.png');
+  const auto = await c.js('document.getElementById("key").selectedOptions[0].textContent'); assert.match(auto, /^Choose for me \([A-G]#? major\)$/);
+  await set('key', 0); assert.equal(await c.js('document.getElementById("key").selectedOptions[0].textContent'), 'C major, as it came'); assert.match(await about(), /back to the nearest/); assert.equal(await text('other'), 'Try the other one');
+  await set('key', ''); assert.equal(await text('other'), 'Back to the nearest', 'the choice comes back with its tuning'); await click('undo'); assert.equal(await about(), before, 'undone');
   // fixing a note, with the buttons and the keys
   await c.js('document.querySelector(".note").click()'); await click('up'); assert.equal((await notes())[0], 'F5');
   await c.key('ArrowDown', 'ArrowDown', 40); await c.key('ArrowDown', 'ArrowDown', 40); assert.equal((await notes())[0], 'D#5', 'the arrow keys move the note');
   await c.key('ArrowRight', 'ArrowRight', 39); await c.key('Delete', 'Delete', 46); assert.equal((await notes()).length, 29); await c.shot('build/fixing.png');
   await click('delete'); assert.equal((await notes()).length, 30, 'put back'); for (let i = 0; i < 5; i++) await click('undo'); assert.equal((await notes())[0], 'E5', 'undone'); assert.ok(await c.js('document.getElementById("undo").disabled'));
-  for (const [id, v] of [['bpm', 150], ['time', '3/4'], ['pickup', 8], ['bars', 4], ['from', 2], ['grid', 1], ['basspart', -1]]) { await set(id, v); assert.equal(await c.js('document.getElementById("msg").classList.contains("bad")'), false, id); assert.ok((await notes()).length > 5, id); }
+  for (const [id, v] of [['bpm', 150], ['time', '3/4'], ['pickup', 8], ['bars', 4], ['from', 2], ['grid', 1], ['key', 2], ['basspart', -1]]) { await set(id, v); assert.equal(await c.js('document.getElementById("msg").classList.contains("bad")'), false, id); assert.ok((await notes()).length > 5, id); }
   await set('tunepart', 0); assert.equal((await notes())[0], 'C2'); await set('tunepart', 1);
   await set('title', 'My Song'); const song = await click('file').then(() => arrives('my-song.txt'));
-  if (fs.existsSync('../two-voices/tools/songc.py')) { const [s] = JSON.parse(execFileSync('python3', ['tools/songc_check.py', 'compile', song])); assert.equal(s.title, 'My Song'); } else console.log('skipped: the song file in songc.py (needs ../two-voices)');
+  if (fs.existsSync('../two-voices/tools/songc.py')) { const [s] = JSON.parse(execFileSync('python3', ['tools/songc_check.py', 'compile', song])); assert.equal(s.title, 'My Song'); assert.equal(s.key, 2, 'the key is in the file'); } else console.log('skipped: the song file in songc.py (needs ../two-voices)');
   await click('wav'); const sound = fs.readFileSync(await arrives('my-song-atari.wav')); assert.equal(sound.toString('latin1', 0, 4), 'RIFF'); assert.ok(sound.length > 200000);
 
   const heard = ODE.slice(0, 15).map(([m]) => letters(m));

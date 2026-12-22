@@ -26,9 +26,10 @@ for path in sys.argv[2:]:
             continue
         notes, lens = songc.parse_melody(s)
         mel, bass = [(n["midi"], n["units"]) for n in notes], songc.parse_chords(s, lens)
-        r = songc.optimise(mel, bass, songc.BASS_MODES, songc.BASS_RANGE)
+        leans = tuple(n["lean"] for n in notes)
+        r = songc.optimise(mel, bass, songc.BASS_MODES, songc.BASS_RANGE, songc.parse_transpose(s), leans)
         fpu = int(s["tempo"]) / 4
-        out.append({"title": s["title"], "time": s["time"], "tempo": int(s["tempo"]), "mel": mel, "bass": bass,
+        out.append({"title": s["title"], "time": s["time"], "tempo": int(s["tempo"]), "mel": mel, "leans": leans, "transpose": songc.parse_transpose(s), "bass": bass,
                     "key": r["transpose"], "octave": r["bass_octave"], "shift": r["detune"], "worst": r["mel_max"],
                     "events": [songc.to_events(r[k], fpu, s["title"]) for k in ("mel", "bass")]})
 print(json.dumps(out))

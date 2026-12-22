@@ -61,7 +61,7 @@ input[type=range]{width:100%;min-height:36px;accent-color:var(--link)}
 <p id="msg" role="status">This is Ode to Joy, to start with.</p>
 <div class="deck">
 <div id="scroll"><div id="inner"><div id="roll" role="group" aria-label="The tune's notes. Left and right move between them, up and down change the pitch, Delete removes one."></div></div></div>
-<div class="keys"><button type="button" class="go" id="play">Play</button><button type="button" id="mine" hidden>Your recording</button><p id="which" aria-live="polite"></p><button type="button" id="up">Higher</button><button type="button" id="down">Lower</button><button type="button" id="delete">Delete</button><button type="button" id="undo">Undo</button></div>
+<div class="keys"><button type="button" class="go" id="play">Play</button><button type="button" id="mine" hidden>Your recording</button><p id="which" aria-live="polite"></p><button type="button" id="up">Higher</button><button type="button" id="down">Lower</button><button type="button" id="other">Try the other one</button><button type="button" id="delete">Delete</button><button type="button" id="undo">Undo</button></div>
 <p id="about"></p>
 </div>
 <div class="panel">
@@ -72,6 +72,7 @@ input[type=range]{width:100%;min-height:36px;accent-color:var(--link)}
 <div class="row">
 <label><span>Title</span><input type="text" id="title" maxlength="40" autocomplete="off"></label>
 <label><span>Speed</span><input type="range" id="bpm" min="60" max="220" step="1"><output id="bpmout"></output></label>
+<label><span>Key</span><select id="key"><option value="">Choose for me</option></select></label>
 <label><span>Time</span><select id="time"></select></label>
 <label><span>First note falls on</span><select id="pickup"></select></label>
 <label><span>Shortest note</span><select id="grid"><option value="0">Choose for me</option><option value="2">Half a beat</option><option value="1">A quarter of a beat</option></select></label>
@@ -89,9 +90,10 @@ input[type=range]{width:100%;min-height:36px;accent-color:var(--link)}
 <p>When you hum, sing "da da da" and leave a small gap between notes. A steady beat helps. Whistling works too, and so does one instrument playing one note at a time.</p>
 <p>A whole band is not something this page can untangle yet.</p>
 <h2>Fixing a note</h2>
-<p>Choose a note and press Higher, Lower or Delete, or use the arrow keys. Striped notes are ones the Atari can only play out of tune. The grey blocks underneath are the bass, which the page keeps in step with the tune.</p></div>
+<p>Choose a note and press Higher, Lower or Delete, or use the arrow keys. Striped notes are ones the Atari can only play out of tune. The grey blocks underneath are the bass, which the page keeps in step with the tune.</p>
+<p>The Atari has a note just below most pitches and one just above, and the page takes the nearer. If one sounds sour, press "Try the other one". It changes every note of that pitch, so the tune does not sing the same note two ways.</p></div>
 <div><h2>Why it wobbles</h2>
-<p>The Atari's sound chip makes a note by dividing one fixed clock by a whole number from 1 to 32, so most notes of the piano fall between two it can play. The page tries every key, a small shift of the whole song and three octaves for the bass, and keeps the version that sounds most in tune.</p>
+<p>The Atari's sound chip makes a note by dividing one fixed clock by a whole number from 1 to 32, so most notes of the piano fall between two it can play. The page tries every key, a small shift of the whole song and three octaves for the bass, and keeps the version that sounds most in tune. You can choose the key yourself, to sing along or to match an instrument. Most keys will be further out of tune than the one the page picks.</p>
 <h2>What you can save</h2>
 <p>The WAV is the sound the console makes. The song file is text, in the format of <a href="https://two-voices.retroverse.studio/">Two Voices</a>, our singalong cartridges. Putting songs on a cartridge of your own from this page comes next.</p>
 <p>If the song is someone else's, check that you may share it before you do.</p></div>

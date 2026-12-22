@@ -7,7 +7,7 @@ export const FPS = 3579545 / 228 / 262, SAMPLES = 524, WAV_RATE = 31400;   // tw
 const START = [12, 11], FLOOR = [7, 8], TAIL = 45;                         // from two-voices/src/logic.asm
 
 export function compile(song) {
-  const fit = tune(melody(song), bassLine(song)), lines = [events(fit.melody, song.tempo), events(fit.bass, song.tempo)];
+  const fit = tune(melody(song), bassLine(song), song.transpose), lines = [events(fit.melody, song.tempo), events(fit.bass, song.tempo)];
   return { song, fit, lines, frames: lines[0].reduce((s, e) => s + e.frames, 0) };
 }
 

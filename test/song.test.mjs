@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { findKey } from '../src/core/harmony.js';
-import { sound } from '../src/core/play.js';
-import { makeSong, melody, plainTime, titleLines } from '../src/core/song.js';
+import { compile, sound } from '../src/core/play.js';
+import { makeSong, melody, plainTime, songFile, titleLines } from '../src/core/song.js';
 import { ODE } from './voices.mjs';
 
 const units = (list, from = 0) => { let at = from; const out = []; for (const [midi, b] of list) { if (midi !== null) out.push({ id: out.length, at, len: b * 4, midi }); at += b * 4; } return out; };
@@ -31,4 +31,18 @@ test('speed is as asked, as near as whole frames allow', () => { for (const bpm 
 test('time signatures and titles', () => {
   assert.deepEqual([[2, 2], [12, 8], [9, 8], [3, 4], [5, 4], [6, 4], [4, 16]].map(([num, den]) => plainTime({ num, den })), ['4/4', '6/8', '3/8', '3/4', '5/4', '3/4', '4/4']);
   assert.deepEqual(titleLines('Für Élise: a_tune (v2)'), ['FUR ELISE A', 'TUNE V2']); assert.deepEqual(titleLines('***'), ['MY TUNE']);
+});
+test('a chosen key is kept, and moves as little as the range allows', () => {
+  const song = (transpose) => makeSong({ notes: units(ODE), transpose }), free = compile(song(null)).fit;
+  for (const k of [0, 1, 6, -5]) { const { song: s, fit } = compile(song(k)); assert.equal(s.transpose, k); assert.equal(fit.key, k); assert.ok(fit.cost >= free.cost); assert.match(songFile(s), new RegExp(`^transpose: ${k > 0 ? '\\+' : ''}${k}$`, 'm')); }
+  assert.doesNotMatch(songFile(song(null)), /transpose/);
+  assert.equal(makeSong({ notes: units(ODE.map(([m, b]) => [m + 17, b])), transpose: 6 }).transpose, -6, 'too high six up, so six down');
+  assert.throws(() => makeSong({ notes: units([[51, 1], [85, 1]]), transpose: 6 }), /too wide a range/);
+});
+test('the other note is on the other side, and nothing else changes', () => {
+  const near = compile(makeSong({ notes: units(ODE) })).fit, first = near.melody[0], { lean } = first.other;
+  const notes = units(ODE).map((n) => (n.midi === 64 ? { ...n, lean } : n)), c = compile(makeSong({ notes })), { fit } = c;
+  assert.deepEqual([fit.key, fit.shift, fit.octave], [near.key, near.shift, near.octave]); assert.ok(first.err * first.other.err < 0, 'one flat, one sharp');
+  fit.melody.forEach((n, i) => { const was = near.melody[i]; if (ODE[i][0] === 64) { assert.equal(n.tone, was.other.tone); assert.equal(n.other.tone, was.tone); } else assert.equal(n.tone, was.tone); });
+  assert.ok(fit.average > near.average); assert.equal(songFile(c.song).match(/E4[qh.]+[+-]/g).length, ODE.filter(([m]) => m === 64).length);
 });
