@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Song to Atari: spec · Song to Atari</title>
+<meta name="description" content="The design of Song to Atari: how a hum or a MIDI file becomes a tune and a bass on the Atari 2600.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-spec">
+<header class="bar"><div class="in">
+  <a class="home" href="index.html">Song to Atari</a>
+  <nav><a href="index.html">Open a song</a><a href="spec.html">The design</a><a href="journal.html">Journal</a><a href="ai-use.html">How AI is used</a></nav>
+</div></header>
+<div class="doc-head"><div class="in"><h1>Song to Atari: spec</h1></div></div>
+<main class="in doc-wrap has-toc">
+  <nav class="toc" aria-label="Contents"><ol><li class="l2"><a href="#what-it-is">What it is</a></li><li class="l2"><a href="#stages">Stages</a></li><li class="l2"><a href="#stage-1-from-a-tune-to-a-song">Stage 1: from a tune to a song</a></li><li class="l2"><a href="#stage-2-words-and-a-cartridge">Stage 2: words and a cartridge</a></li><li class="l2"><a href="#stage-3-full-songs">Stage 3: full songs</a></li><li class="l2"><a href="#stage-4-words-from-vocals">Stage 4: words from vocals</a></li><li class="l2"><a href="#other-ideas">Other ideas</a></li><li class="l2"><a href="#not-included">Not included</a></li></ol></nav>
+  <article class="doc">
+<p><em>Your song, as the Atari would sing it.</em></p>
+<h2 id="what-it-is">What it is</h2>
+<p>A web page that takes a tune, gives it a bass, and plays both on the Atari 2600's two sound channels. Wobbly is fine. The aim is a song you can still recognise.</p>
+<p>Everything happens in the browser. The page is one file, and its security policy stops it sending anything. Uploads are often other people's songs, so they stay on the visitor's computer.</p>
+<p>It makes songs for the <a href="https://two-voices.retroverse.studio/">Two Voices</a> engine. Two Voices itself stays a curated series, with a source for every song. This is where people bring their own.</p>
+<h2 id="stages">Stages</h2>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>What</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>MIDI and humming in; fix the notes; listen; save a WAV and the song file</td>
+<td>Built</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Words typed in; a cartridge of one or a few songs</td>
+<td>Next</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Full songs, with a band and vocals</td>
+<td>Proposed</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Words heard from the vocals</td>
+<td>Proposed</td>
+</tr>
+</tbody>
+</table>
+<h2 id="stage-1-from-a-tune-to-a-song">Stage 1: from a tune to a song</h2>
+<table>
+<thead>
+<tr>
+<th>Comes in</th>
+<th>How the notes are found</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MIDI file</td>
+<td>They are written in it. The page picks the tune and the bass from the parts, and the visitor can choose others. Drums are left out</td>
+</tr>
+<tr>
+<td>Recording, or the microphone</td>
+<td>One voice, a whistle or one instrument. Pitch tracking in the page</td>
+</tr>
+</tbody>
+</table>
+<h3 id="midi">MIDI</h3>
+<ul>
+<li>Parts are scored to guess the tune: its name, how high it sits, whether it plays one note at a time, and how much of the song it covers. The bass is the lowest other part, helped by its name and instrument.</li>
+<li>Where a part plays chords, the tune is its top line.</li>
+<li>The time signature and speed are the ones in force for the most beats. Changes part-way through are ignored.</li>
+</ul>
+<h3 id="humming">Humming</h3>
+<ol type="1">
+<li>The sound is brought down to 16 kHz.</li>
+<li>YIN (de Cheveigné and Kawahara, 2002) finds the pitch every 10 ms, from 70 Hz up.</li>
+<li>The singer's own tuning is measured first, so someone who sings a little flat throughout still gets the right notes.</li>
+<li>A best path through the pitches picks the notes. Changing note has a cost, so vibrato and slides do not turn into runs of tiny notes.</li>
+<li>A dip in loudness, or a sudden rise, splits a note sung or struck twice.</li>
+<li>The beat is found from the gaps between notes, then followed from note to note, because singers drift.</li>
+<li>Three or four beats to a bar is a guess from where the long notes fall. The visitor can change it.</li>
+</ol>
+<p>A recording can be up to two minutes.</p>
+<h3 id="the-bass">The bass</h3>
+<p>Two Voices' song format takes one chord root for each stretch of a bar and builds the bass from it.</p>
+<ul>
+<li>With a bass part, the root is the note the part leans on in each half bar (each bar, in 3/4 and 2/4).</li>
+<li>Without one, the page finds the key and picks from its plain chords the ones that suit the tune and follow each other as they do in folk songs.</li>
+</ul>
+<h3 id="one-song-two-outputs">One song, two outputs</h3>
+<p>The page makes a Two Voices song, and both the sound and the file come from it, so the two cannot differ. <code>src/core/tuning.js</code> and the bass in <code>src/core/song.js</code> are ports of parts of Two Voices' compiler, <code>songc.py</code>. The sound follows the cartridge's own rules: a note starts loud, loses a step of volume every four TV frames, and goes silent for its last two.</p>
+<p>The song format sets some limits:</p>
+<ul>
+<li>255 notes in a tune. A longer one stops at the end of a bar, and the visitor can choose which bars to use.</li>
+<li>Speed is a whole number of TV frames, so it can be a few per cent off what was asked. Tunes with sixteenth notes have the fewest speeds to choose from.</li>
+<li>A note lasts at most 255 frames, a little over four seconds. Songs slower than 60 beats a minute are written in notes twice as long.</li>
+<li>The tune has about three octaves. It is moved by octaves to fit, and stray notes are folded in.</li>
+<li>Triplets are rounded to sixteenths.</li>
+</ul>
+<h3 id="fixing-notes">Fixing notes</h3>
+<p>Kept small: choose a note, move it up or down, delete it, undo. No full editor. Notes the Atari can only play more than 35 cents out are striped.</p>
+<h2 id="stage-2-words-and-a-cartridge">Stage 2: words and a cartridge</h2>
+<ul>
+<li>Words typed or pasted, matched to notes a syllable at a time, in Two Voices' format.</li>
+<li>Python in the page (Pyodide, served from our own site) can run <code>songc.py</code> as it is. A port to JavaScript only if the download, about 10 MB, turns out to matter.</li>
+<li>The Two Voices program is assembled when the site is built, and the page writes the song's data into it.</li>
+<li>A cartridge also needs a picture and a volume name.</li>
+<li>An emulator (6502.ts) plays the cartridge in the page.</li>
+</ul>
+<h2 id="stage-3-full-songs">Stage 3: full songs</h2>
+<p>A small open-source note-finding model in the browser, such as Basic Pitch. A short warning on the page: busy songs with vocals can garble both the tune and the words.</p>
+<h2 id="stage-4-words-from-vocals">Stage 4: words from vocals</h2>
+<p>Speech recognition does worse with singing than with speech, and worse again over a band. Matching syllables to notes will be rough, and the words can always be edited.</p>
+<h2 id="other-ideas">Other ideas</h2>
+<ul>
+<li>A silent, flashing beat to hum along to, which would make the rhythm easier to find.</li>
+<li>Choosing the chords.</li>
+</ul>
+<h2 id="not-included">Not included</h2>
+<ul>
+<li>PAL. NTSC first, as with Two Voices.</li>
+<li>An AI or credit line in any cartridge. The README, <a href="ai-use.html"><code>AI-USE.md</code></a> and the page carry it.</li>
+</ul>
+
+  </article>
+</main>
+<footer><div class="in"><p>Made from <code>docs/spec.md</code> in the <a href="https://github.com/retroverse-studios/song-to-atari">repository</a>. A <a href="https://retroverse.studio/">RetroVerse Studios</a> tool; more at <a href="https://2600.retroverse.studio/">2600.retroverse.studio</a>.</p></div></footer>
+</body>
+</html>
