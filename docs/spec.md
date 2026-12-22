@@ -80,14 +80,15 @@ The song format sets some limits:
 
 ### Fixing notes
 
-Kept small: choose a note, move it up or down, delete it, undo. Choosing the other note (above) sits beside them. No full editor. Notes the Atari can only play more than 35 cents out are striped.
+Kept small: choose a note, move it up or down, delete it, undo. Choosing the other note (above) sits beside them. No full editor. The buttons appear when a note is chosen. The page says in words how well in tune the song is, with the figures in cents folded away. Notes the Atari can only play more than 35 cents out are striped.
 
 ## Stage 1b: Recording
 
 A second way to make the sound, beside Atari notes. The recording itself is played, as [Film to Atari](https://film-to-atari.retroverse.studio/) does for its films: a level from 0 to 15 written to the volume register every two TV lines. That is 131 a TV frame, about 7,850 a second, on a plain console.
 
 - Atari notes is the default, and is unchanged.
-- It needs sound to play, so it is offered for a recording or the microphone. A MIDI file and the example are only notes, and the page says so.
+- It needs sound to play, so it is offered for a recording or the microphone. A MIDI file is only notes, and the page says so. The choice between Atari notes and Recording is shown only when both are possible.
+- Two examples, one press each: Ode to Joy in Atari notes, and the chorus of *Pole Ten* from Third Voice as a recording. The clip is kept inside the page, so nothing is fetched.
 - If the page hears no clear tune in a recording, Atari notes is switched off and Recording is chosen.
 - It saves as a WAV. There is no song file, since there are no notes.
 

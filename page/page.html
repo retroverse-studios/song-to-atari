@@ -5,9 +5,16 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Song to Atari: your song, as the Atari 2600 would sing it</title>
-<meta name="description" content="Hum a tune or open a MIDI file, and hear it on the Atari 2600's two sound channels. It all happens in your browser, and nothing is uploaded.">
+<meta name="description" content="Hum a tune, open a MIDI file, or play any recording as an Atari 2600 would. It all happens in your browser, and nothing is uploaded.">
 <meta property="og:title" content="Song to Atari">
-<meta property="og:description" content="Hum a tune or open a MIDI file, and hear it on the Atari 2600's two sound channels.">
+<meta property="og:description" content="Hum a tune, open a MIDI file, or play any recording as an Atari 2600 would.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://song-to-atari.retroverse.studio/">
+<meta property="og:image" content="https://song-to-atari.retroverse.studio/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Song to Atari: the notes of Ode to Joy as coloured blocks">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23231536' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23ff8f7a' d='M2 9h4v2H2z'/%3E%3Cpath fill='%23f5c542' d='M6 6h4v2H6z'/%3E%3Cpath fill='%2362cdf2' d='M10 3h4v2h-4z'/%3E%3C/svg%3E">
 <style>
 :root{color-scheme:light;--ink:#231536;--sun:#f6bd2c;--paper:#fff;--back:#fdf3d8;--line:#d8c48f;--soft:#5e4d68;--link:#6b2590;--bad:#a5230f}
@@ -36,13 +43,14 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}input[type=fil
 #roll .sour{background-image:repeating-linear-gradient(135deg,#0009 0 3px,transparent 3px 7px)!important}
 #roll .gone{background:transparent!important;border:2px dashed #8d8398}
 .bass{position:absolute;height:8px;background:#7a6e8a}#head{position:absolute;top:22px;bottom:0;width:2px;background:#fff;pointer-events:none}
-.keys{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}.keys p{margin:0;flex:1 1 220px}.keys button{border-color:#8d8398;color:#fff}.keys .go{background:var(--sun);border-color:var(--sun);color:var(--ink);min-width:110px}
+.keys{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}.keys p{flex:1 1 220px}#which{margin:12px 0 0}#fixing{margin:12px 0 0}.keys button{border-color:#8d8398;color:#fff}.keys .go{background:var(--sun);border-color:var(--sun);color:var(--ink);min-width:110px}
 fieldset{border:0;margin:0;padding:0}legend{font-weight:700;padding:0;float:left;margin-right:16px;line-height:46px}
 #ways,#versions{display:flow-root}#ways{margin-bottom:12px}#versions{margin-top:12px}
 fieldset label{display:inline-flex;align-items:center;gap:8px;min-height:46px;margin-right:20px;cursor:pointer}fieldset label span{margin:0}fieldset input{width:20px;height:20px;margin:0;accent-color:var(--link)}#versions input{accent-color:var(--sun)}
-fieldset label:has(:disabled){opacity:.55;cursor:default}#why{margin:0;clear:both}#why:empty{display:none}
+fieldset label:has(:disabled){opacity:.55;cursor:default}#why,#more{margin:0 0 12px}#why:empty{display:none}
 #wavebox{position:relative;background:#000;border-radius:10px;overflow:hidden}#wave{display:block;width:100%;height:150px}#wavehead{position:absolute;top:0;bottom:0;width:2px;background:#fff}
-#about{margin:12px 0 0;font-size:16px;color:#d9cfe3;max-width:80ch}
+#about{margin:0;color:#fff;max-width:80ch}#exact{font-size:16px;color:#d9cfe3}#exact p{margin:0}#exact summary{padding-bottom:4px}
+.try{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin-bottom:14px}.try p{margin:0}
 .panel{background:var(--paper);border-radius:18px;padding:clamp(18px,2.4vw,28px);margin-top:16px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px 18px}#partbox{margin-bottom:14px}
 label span{display:block;font-weight:700;margin-bottom:4px}label output{font-weight:400;color:var(--soft)}
@@ -50,29 +58,33 @@ select,input[type=text],input[type=number]{font:inherit;width:100%;min-height:46
 input[type=range]{width:100%;min-height:36px;accent-color:var(--link)}
 .do{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.do button{flex:1 1 190px;min-height:50px}
 #msg{margin:0 0 12px;min-height:1.6em;font-weight:700;max-width:none}.bad{color:var(--bad)}
-.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(26px,4vw,60px)}
 .foot{background:var(--ink);color:#e6dcef;font-size:16px}.foot a{color:var(--sun)}.foot p{max-width:84ch}.foot pre{white-space:pre-wrap;font-size:13px;max-height:300px;overflow:auto}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}
+.help{max-width:820px}.help details{border-bottom:2px solid var(--line)}.help summary h2{display:inline;margin:0;font-size:21px}.help summary{padding:14px 0}
 [hidden]{display:none!important}
-@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
 <header class="band top"><div class="in">
 <h1>Song to Atari</h1>
-<p class="lede">Hum a tune or open a MIDI file, and hear it on the Atari 2600's two sound channels: one for the tune, one for the bass.</p>
+<p class="lede">Hum a tune, open a MIDI file, or play any recording as an Atari 2600 would.</p>
 <main>
-<div class="bring" id="drop"><p>Drop a MIDI file or a recording here. It stays on this computer. To turn a recording into notes, the page needs one voice or one instrument.</p>
+<div class="bring" id="drop"><p>Drop a MIDI file or a recording here. It stays on this device.</p>
 <input type="file" id="input" accept=".mid,.midi,.kar,.rmi,audio/*"><label class="btn go" for="input">Open a file</label><button type="button" id="record">Record a hum</button></div>
+<div class="try" id="examples"><p>Or hear an example:</p><button type="button" id="ode">Ode to Joy, in Atari notes</button><button type="button" id="poleten">Pole Ten, a recording</button></div>
 <p id="msg" role="status">This is Ode to Joy, to start with.</p>
 <fieldset id="ways"><legend>How the Atari plays it</legend>
 <label><input type="radio" name="way" id="asnotes" checked><span>Atari notes</span></label><label><input type="radio" name="way" id="asrecording" disabled><span>Recording</span></label>
-<p id="why"></p></fieldset>
+</fieldset>
+<p id="why"></p>
+<p id="more" hidden>This is the chorus of a song by <a href="https://third-voice.retroverse.studio/">Third Voice</a>, for our game Last Spur (CC BY-NC-SA 4.0). Every song there can be heard <a href="https://third-voice.retroverse.studio/#through-the-atari">Through the Atari</a>.</p>
 <div class="deck">
+<div class="keys"><button type="button" class="go" id="play">Play</button><button type="button" id="mine" hidden>Your recording</button><p id="about"></p></div>
 <div class="rec" hidden><div id="wavebox"><canvas id="wave" role="img" aria-label="The shape of the recording, in the Atari's 16 levels"></canvas><div id="wavehead" hidden></div></div>
 <fieldset id="versions"><legend>Version</legend></fieldset></div>
 <div id="scroll" class="notes"><div id="inner"><div id="roll" role="group" aria-label="The tune's notes. Left and right move between them, up and down change the pitch, Delete removes one."></div></div></div>
-<div class="keys"><button type="button" class="go" id="play">Play</button><button type="button" id="mine" hidden>Your recording</button><p id="which" class="notes" aria-live="polite"></p><button type="button" class="notes" id="up">Higher</button><button type="button" class="notes" id="down">Lower</button><button type="button" class="notes" id="other">Try the other one</button><button type="button" class="notes" id="delete">Delete</button><button type="button" class="notes" id="undo">Undo</button></div>
-<p id="about"></p>
+<p id="which" class="notes" aria-live="polite"></p>
+<div class="keys" id="fixing" hidden><button type="button" id="up">Higher</button><button type="button" id="down">Lower</button><button type="button" id="other">Try the other one</button><button type="button" id="delete">Delete</button><button type="button" id="undo">Undo</button></div>
+<details id="exact"><summary>The numbers</summary><p id="cents"></p></details>
 </div>
 <div class="panel">
 <div class="row" id="partbox" hidden>
@@ -94,22 +106,23 @@ input[type=range]{width:100%;min-height:36px;accent-color:var(--link)}
 </main>
 </div></header>
 
-<section class="band"><div class="in cols">
-<div><h2>Getting a good tune</h2>
+<section class="band"><div class="in"><div class="help">
+<details><summary><h2>Getting a good tune</h2></summary>
 <p>A MIDI file works best, because the notes are written in it. The page guesses which part is the tune and which is the bass. You can choose others.</p>
 <p>When you hum, sing "da da da" and leave a small gap between notes. A steady beat helps. Whistling works too, and so does one instrument playing one note at a time.</p>
-<p>A whole band is not something this page can untangle into notes yet. Recording can play one.</p>
-<h2>Fixing a note</h2>
-<p>Choose a note and press Higher, Lower or Delete, or use the arrow keys. Striped notes are ones the Atari can only play out of tune. The grey blocks underneath are the bass, which the page keeps in step with the tune.</p>
-<p>The Atari has a note just below most pitches and one just above, and the page takes the nearer. If one sounds sour, press "Try the other one". It changes every note of that pitch, so the tune does not sing the same note two ways.</p></div>
-<div><h2>Why it wobbles</h2>
-<p>The Atari's sound chip makes a note by dividing one fixed clock by a whole number from 1 to 32, so most notes of the piano fall between two it can play. The page tries every key, a small shift of the whole song and three octaves for the bass, and keeps the version that sounds most in tune. You can choose the key yourself, to sing along or to match an instrument. Most keys will be further out of tune than the one the page picks.</p>
-<h2>Atari notes or Recording</h2>
+<p>To turn a recording into notes, the page needs one voice or one instrument. It cannot untangle a whole band yet. Recording can play one.</p></details>
+<details><summary><h2>Fixing a note</h2></summary>
+<p>Choose a note and press Higher, Lower or Delete, or use the arrow keys. Striped notes are ones the Atari can only play far out of tune. How far out is given in cents: from one piano key to the next is 100. The grey blocks underneath are the bass, which the page keeps in step with the tune.</p>
+<p>The Atari has a note just below most pitches and one just above, and the page takes the nearer. If one sounds sour, press "Try the other one". It changes every note of that pitch, so the tune does not sing the same note two ways.</p></details>
+<details><summary><h2>Why it wobbles</h2></summary>
+<p>The Atari's sound chip makes a note by dividing one fixed clock by a whole number from 1 to 32, so most notes of the piano fall between two it can play. The page tries every key, a small shift of the whole song and three octaves for the bass, and keeps the version that sounds most in tune. You can choose the key yourself, to sing along or to match an instrument. Most keys will be further out of tune than the one the page picks.</p></details>
+<details><summary><h2>Atari notes or Recording</h2></summary>
 <p>Atari notes finds the tune and plays it on the console's own two sounds. Recording plays the sound you gave it, words and all, with no notes to find. The console can do that by setting its volume thousands of times a second. It has only 16 levels to do it with, so expect some hiss. <a href="https://film-to-atari.retroverse.studio/">Film to Atari</a> gives its films sound the same way.</p>
-<p>What suits speech may not suit a song, so there are four versions to compare. Change version while it plays and it carries on from the same moment.</p>
-<h2>What you can save</h2>
+<p>What suits speech may not suit a song, so there are four versions to compare. Change version while it plays and it carries on from the same moment. For whole songs played this way, choose Through the Atari on any song at <a href="https://third-voice.retroverse.studio/">Third Voice</a>.</p></details>
+<details><summary><h2>What you can save</h2></summary>
 <p>The WAV is the sound the console makes. The song file, for Atari notes only, is text, in the format of <a href="https://two-voices.retroverse.studio/">Two Voices</a>, our singalong cartridges. Putting songs on a cartridge of your own from this page comes next.</p>
-<p>If the song is someone else's, check that you may share it before you do.</p></div>
+<p>If the song is someone else's, check that you may share it before you do.</p></details>
+</div>
 </div></section>
 
 <footer class="band foot"><div class="in">
@@ -120,6 +133,7 @@ input[type=range]{width:100%;min-height:36px;accent-color:var(--link)}
 <p>More of our 2600 work is at <a href="https://2600.retroverse.studio/">2600.retroverse.studio</a>. This page is not made or approved by Atari.</p>
 <details><summary>Licences</summary><pre>/*NOTICES*/</pre></details>
 </div></footer>
+<script type="text/plain" id="clip">/*CLIP*/</script>
 <script>/*APP*/</script>
 </body>
 </html>

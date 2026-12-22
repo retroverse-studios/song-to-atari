@@ -22,10 +22,16 @@ try {
   assert.equal((await notes()).length, 62, 'the example is there'); await c.shot('build/page.png', true);
   await click('play'); assert.equal(await text('play'), 'Stop'); assert.ok(await c.until('document.querySelector(".now")', 4000), 'the notes light up as they play'); await click('play'); assert.equal(await text('play'), 'Play');
 
+  // one press on an example opens it and plays it
+  const seen = (id) => c.js(`document.getElementById('${id}').getClientRects().length > 0`);
+  for (const id of ['ways', 'fixing', 'more']) assert.equal(await seen(id), false, `${id} waits until it is needed`); assert.match(await text('about'), /^62 notes, 16 bars, 0:3\d\. Nicely in tune\.$/); assert.match(await text('cents'), /\d+ cents out/);
+  await click('poleten'); assert.ok(await c.until('document.getElementById("play").textContent==="Stop"&&parseFloat(document.getElementById("wavehead").style.left)>1', 5000), 'Pole Ten plays'); assert.equal(await c.js('document.querySelector("[name=version]:checked").value'), 'band'); assert.ok(await seen('more')); assert.equal(await seen('ways'), false); assert.equal(await seen('which'), false); assert.equal(await text('mine'), 'The original'); assert.match(await text('about'), /^0:2\d\. /); await c.shot('build/pole-ten.png');
+  await click('ode'); assert.equal(await text('play'), 'Stop', 'Ode to Joy plays'); assert.ok(await c.until('document.querySelector(".now")', 4000)); assert.equal((await notes()).length, 62); assert.equal(await seen('more'), false); await click('play');
+
   await c.choose('build/band.mid'); assert.ok(await c.until('document.getElementById("msg").textContent.startsWith("band.mid: 2 parts")', 5000), 'the MIDI file opens');
   assert.deepEqual(await notes(), ODE.map(([m]) => letters(m + 12))); assert.equal(await c.js('document.getElementById("basspart").selectedOptions[0].textContent'), 'Fingered (4 notes)'); assert.match(await text('bpmout'), /^9[4-8] /);
   // the other note, for every note of the pitch, and the key
-  const which = () => text('which'), about = () => text('about'), before = await about(); assert.equal(await c.js('document.getElementById("other").disabled'), true); await c.js('document.querySelector(".note").click()');
+  const which = () => text('which'), about = async () => await text('about') + await text('cents'), before = await about(); assert.equal(await c.js('document.getElementById("other").disabled'), true); await c.js('document.querySelector(".note").click()'); assert.ok(await seen('fixing'), 'choosing a note brings the buttons');
   const [, one, two] = (await which()).match(/^E5 in bar 1\. (?:The Atari plays it (.+?)|In tune)\. The other one is (.+?)\.$/); await click('other'); assert.equal(await text('other'), 'Back to the nearest'); assert.equal(await text('msg'), 'All 9 E5 notes now use the other note.');
   assert.ok((await which()).includes(`The Atari plays it ${two}.`), one); assert.notEqual(await about(), before); await c.shot('build/other.png');
   const auto = await c.js('document.getElementById("key").selectedOptions[0].textContent'); assert.match(auto, /^Choose for me \([A-G]#? major\)$/);
@@ -48,7 +54,7 @@ try {
   // the recording itself, and its versions
   const shown = (id) => c.js(`document.getElementById('${id}').offsetParent !== null`), chosen = () => c.js('document.querySelector("[name=version]:checked").value');
   assert.equal(await c.js('document.getElementById("asnotes").checked'), true, 'Atari notes to begin with'); const saved = async (f) => { await click('wav'); return fs.readFileSync(await arrives(f)); }, plain = await saved('my-hum-atari.wav');
-  await click('asrecording'); assert.equal(await chosen(), 'singing'); for (const id of ['scroll', 'file', 'key', 'up']) assert.equal(await shown(id), false, id); assert.ok(await shown('wave')); await c.shot('build/recording.png', true);
+  assert.ok(await seen('ways'), 'a hum can be played either way'); await click('asrecording'); assert.equal(await chosen(), 'singing'); for (const id of ['scroll', 'file', 'key', 'up']) assert.equal(await shown(id), false, id); assert.ok(await shown('wave')); await c.shot('build/recording.png', true);
   const files = {}; for (const v of ['speech', 'singing', 'band', 'plain']) { await c.js(`document.querySelector('[value=${v}]').click()`); files[v] = await saved(`my-hum-atari-${v}.wav`); assert.ok(files[v].length > 400000, v); }
   assert.equal(new Set(Object.values(files).map((f) => f.toString('latin1'))).size, 4, 'four different versions');
   await click('play'); await c.wait(1200); const at = () => c.js('parseFloat(document.getElementById("wavehead").style.left)'), was = await at(); assert.ok(was > 2, `${was}`);
@@ -61,6 +67,6 @@ try {
   await c.choose('build/not-music.mp3'); assert.ok(await c.until('document.getElementById("msg").textContent.includes("could not read")', 5000), 'a file that is not music gets a message');
   assert.deepEqual(c.asked.filter((u) => /^(https?|wss?):/.test(u)), [], 'nothing is asked of the network'); assert.deepEqual(c.errors, [], 'no errors');
   assert.ok(await c.js('fetch("https://example.com/").then(()=>false,()=>true)'), 'the page may not send anything');
-  await c.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 800, deviceScaleFactor: 1, mobile: true }); await c.wait(300); await c.shot('build/phone.png', true); assert.ok(await c.js('document.documentElement.scrollWidth <= 375'), 'fits a phone'); await click('asrecording'); await c.wait(200); await c.shot('build/phone-recording.png', true); assert.ok(await c.js('document.documentElement.scrollWidth <= 375'), 'Recording fits a phone');
+  await c.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 800, deviceScaleFactor: 1, mobile: true }); await c.wait(300); await c.shot('build/phone.png', true); assert.ok(await c.js('document.getElementById("play").getBoundingClientRect().bottom + scrollY < 800'), 'Play is on the first screen of a phone'); assert.ok(await c.js('document.documentElement.scrollWidth <= 375'), 'fits a phone'); await click('asrecording'); await c.wait(200); await c.shot('build/phone-recording.png', true); assert.ok(await c.js('document.documentElement.scrollWidth <= 375'), 'Recording fits a phone');
   console.log('The page passes.');
 } finally { await c.close(); }

@@ -4,7 +4,7 @@
 
 **Use it at [song-to-atari.retroverse.studio](https://song-to-atari.retroverse.studio/).**
 
-A web page that takes a MIDI file, a recording of one voice or instrument, or a hum into the microphone, and plays it on the Atari 2600's two sound channels: one for the tune, one for the bass. Fix any wrong notes, then save the sound as a WAV or the song as a [Two Voices](https://github.com/retroverse-studios/two-voices) song file. A recording can also be played as it is, words and all, in the console's 16 levels of volume. Nothing is uploaded.
+A web page that takes a MIDI file, a recording of one voice or instrument, or a hum into the microphone, and plays it on the Atari 2600's two sound channels: one for the tune, one for the bass. Fix any wrong notes, then save the sound as a WAV or the song as a [Two Voices](https://github.com/retroverse-studios/two-voices) song file. A recording can also be played as it is, words and all, in the console's 16 levels of volume. The page has an example of each. Nothing is uploaded.
 
 Still to come: words, and a cartridge of your own songs. [`docs/spec.md`](docs/spec.md) has the plan.
 
@@ -15,6 +15,7 @@ You need Node.
 ```
 make          # site/index.html, the whole tool in one file
 make test     # every check, side by side
+make share    # site/share.png, the picture for shared links
 make serve    # http://localhost:8604
 make pages    # the spec, journal and AI statement as pages of the site
 ```
@@ -40,7 +41,7 @@ make pages    # the spec, journal and AI statement as pages of the site
 - Eckhard Stolberg's frequency guide (2000) and Paul Slocum's music guide (2003) worked out which notes the 2600 can play and which tones suit a tune.
 - Pitches are found with YIN, by Alain de Cheveigné and Hideki Kawahara (2002). Keys are found with Carol Krumhansl and Edward Kessler's key profiles (1982).
 - The filters in Recording follow Robert Bristow-Johnson's Audio EQ Cookbook.
-- The example is Beethoven's Ode to Joy (1824), in the public domain.
+- The examples are Beethoven's Ode to Joy (1824), in the public domain, and the chorus of *Pole Ten* from [Third Voice](https://third-voice.retroverse.studio/).
 
 ## Who made this, and how
 
@@ -50,4 +51,4 @@ The code, the spec and the words here were written by generative AI models under
 
 ## Licence
 
-[MIT](LICENSE). It claims nothing over the songs you make. This project is not made or approved by Atari.
+[MIT](LICENSE), except [`page/pole-ten.mp3`](page/pole-ten.mp3), which is under Third Voice's licence, CC BY-NC-SA 4.0. It claims nothing over the songs you make. This project is not made or approved by Atari.

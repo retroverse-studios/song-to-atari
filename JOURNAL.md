@@ -100,3 +100,14 @@ Michael liked how the speech in Film to Atari sounded, and asked for the same he
 **The model's mistake.** It first thought its Speech was much duller than Film to Atari's. It had read an 8-bit file as a 16-bit one.
 
 **Not known yet.** Which version sounds best, and on what. That is for Michael's ears.
+
+### 10. A review of the page
+
+Michael asked for a review and suggestions, then asked for all of them to be done. The model had looked at the live page as a first-time visitor would.
+
+- **Recording could not be heard.** It was greyed out until a visitor brought a recording. There are now two examples, and one press plays either: Ode to Joy in Atari notes, and the chorus of *Pole Ten* from Third Voice. The chorus is about a telegraph heard on a line that has been cut.
+- **Play came after the whole picture** on a phone. It is now above it, on the first screen.
+- **Greyed-out buttons.** The five for fixing notes appear when a note is chosen. The choice between Atari notes and Recording appears when there is one to make.
+- **Cents.** The page now says "Nicely in tune", "A little out of tune" or "Clearly out of tune". The figures are under "The numbers". The lines between the three, at 12 and 22 cents on average, are the model's guess.
+- **Help** is folded into five headings.
+- **Shared links** have a picture, and the page links to Third Voice's songs.

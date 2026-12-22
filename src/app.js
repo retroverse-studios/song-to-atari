@@ -22,8 +22,8 @@ const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 // the cartridge holds a note for at most 255 frames.
 function open(next) {
   stop(); src = next; edits = new Map(); swaps = new Map(); $('key').value = ''; history = []; chosen = null; pcm = null;
-  levels = new Map(); mode = src.tune === null ? 'recording' : 'notes'; if (src.sound) version = src.tune ? 'singing' : 'speech';
-  $('title').value = src.title; $('partbox').hidden = src.kind !== 'midi'; $('mine').hidden = !src.recording;
+  levels = new Map(); mode = src.tune === null ? 'recording' : 'notes'; if (src.sound) version = src.version ?? (src.tune ? 'singing' : 'speech');
+  $('title').value = src.title; $('partbox').hidden = src.kind !== 'midi'; $('mine').hidden = !src.recording; $('mine').textContent = src.kind === 'sample' ? 'The original' : 'Your recording'; $('more').hidden = src.kind !== 'sample';
   if (src.kind === 'midi') {
     for (const [id, none] of [['tunepart', null], ['basspart', 'Worked out from the tune']]) {
       $(id).replaceChildren(...(none ? [new Option(none, -1)] : []), ...src.parts.map((p, i) => new Option(`${p.name || 'Part ' + (i + 1)} (${count(p.notes.length, 'note')})`, i)));
@@ -124,7 +124,7 @@ function redo() {
 const COLOURS = ['#ff8f7a', '#ffa95e', '#f5c542', '#d3d94a', '#9fdc5c', '#6adf8a', '#5cdcc0', '#62cdf2', '#8bb4ff', '#b3a0ff', '#dc93f5', '#ff8cc6'];
 let layout = null;
 function draw() {
-  const roll = $('roll'), focus = document.activeElement?.dataset?.id; roll.replaceChildren(); $('play').disabled = $('wav').disabled = $('file').disabled = !made; fix(); if (!made) { $('about').textContent = ''; $('bpmout').textContent = ''; return; }
+  const roll = $('roll'), focus = document.activeElement?.dataset?.id; roll.replaceChildren(); $('play').disabled = $('wav').disabled = $('file').disabled = !made; fix(); if (!made) { $('about').textContent = $('cents').textContent = ''; $('bpmout').textContent = ''; return; }
   const { song, fit } = made, X = 9, low = [], from = song.start, bits = [];
   const add = (cls, at, len, top, tag = 'div') => { const e = document.createElement(tag); e.className = cls; e.style.left = 12 + at * X + 'px'; e.style.width = len * X - 2 + 'px'; if (top !== null) e.style.top = top + 'px'; bits.push(e); return e; };
   const heights = melody(song).filter((n) => n[0] !== null).map((n) => n[0]), high = Math.max(...heights) + 1, floor = Math.min(...heights) - 1, H = Math.max(9, Math.min(16, 190 / (high - floor + 1))), y = (m) => 26 + (high - m) * H, basement = y(floor) + H + 14;
@@ -148,9 +148,11 @@ function draw() {
   if (focus !== undefined) low.find((n) => String(n.id) === focus)?.e.focus({ preventScroll: true });
   $('bpmout').textContent = `${Math.round(FPS * 60 / song.tempo)} beats a minute`;
   const secs = Math.round(made.frames / FPS);
-  $('about').textContent = `${count(heights.length, 'note')}, ${count(song.bars.length, 'bar')}, ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}. On average the tune is ${Math.round(fit.average)} cents out, and the worst note ${Math.round(fit.worst)}. (From one piano key to the next is 100.)` + (song.cut ? ` It stops at bar ${song.fromBar + song.bars.length - 1} of ${song.total}, because a song can have 255 notes. To use another part of it, change the first bar.` : '') + (resting ? ' The tuning has changed, so any other notes you had chosen are back to the nearest.' : '');
+  $('about').textContent = `${count(heights.length, 'note')}, ${count(song.bars.length, 'bar')}, ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}. ${tuned(fit, low.filter((n) => Math.abs(n.err) > 35).length)}` + (song.cut ? ` It stops at bar ${song.fromBar + song.bars.length - 1} of ${song.total}, because a song can have 255 notes. To use another part of it, change the first bar.` : '') + (resting ? ' The tuning has changed, so any other notes you had chosen are back to the nearest.' : '');
+  $('cents').textContent = `On average the tune is ${Math.round(fit.average)} cents out, and the worst note ${Math.round(fit.worst)}. From one piano key to the next is 100 cents.`;
   fix();
 }
+const tuned = ({ average }, sour) => (average <= 12 ? 'Nicely in tune.' : average <= 22 ? 'A little out of tune.' : 'Clearly out of tune.') + (sour ? ` ${count(sour, 'striped note')} ${sour === 1 ? 'is' : 'are'} far out.` : '');
 // The song may have moved the tune by octaves; show the pitch as the visitor knows it
 const melodyPitch = (id) => src.tune.find((n) => n.id === id).midi + (edits.get(id)?.move ?? 0);
 const barAt = (at) => { let i = 0; for (const b of made.song.bars) { const s = b.reduce((x, n) => x + n.units, 0); if (at < s) break; at -= s; i++; } return made.song.fromBar + i; };
@@ -161,10 +163,11 @@ function ghosts(from, total) {
 }
 
 // ---- fixing notes ------------------------------------------------------------------
-const off = (err) => (Math.abs(err) < 5 ? 'in tune' : `${Math.round(Math.abs(err))} cents ${err > 0 ? 'sharp' : 'flat'}`);
+const off = (err) => (Math.abs(err) < 5 ? 'in tune' : `${Math.abs(err) < 20 ? 'a touch' : Math.abs(err) <= 35 ? 'a little' : 'very'} ${err > 0 ? 'sharp' : 'flat'} (${Math.round(Math.abs(err))} cents)`);
 function fix() {
   const n = layout?.notes.find((x) => x.id === chosen), on = !!made && !!n; for (const id of ['up', 'down', 'delete']) $(id).disabled = !on; $('other').disabled = !on || !n.other; $('other').textContent = on && n.swapped ? 'Back to the nearest' : 'Try the other one'; $('undo').disabled = !history.length; $('delete').textContent = on && n.gone ? 'Put it back' : 'Delete';
   if (on && n.gone) $('up').disabled = $('down').disabled = true;
+  $('fixing').hidden = mode === 'recording' || !(on || history.length);
   $('which').textContent = !on ? 'Choose a note to fix it.' : n.gone ? 'This note is deleted.' : `${noteName(n.midi)} in bar ${barAt(n.at)}. ${Math.abs(n.err) < 5 ? 'In tune.' : `The Atari plays it ${off(n.err)}.`}${n.other ? ` The other one is ${off(n.other.err)}.` : ''}`;
 }
 function choose(id, hear = true) {
@@ -214,13 +217,15 @@ function show() {
   const rec = mode === 'recording', none = !src.sound;
   for (const e of document.querySelectorAll('.notes')) e.hidden = rec; for (const e of document.querySelectorAll('.rec')) e.hidden = !rec;
   $('partbox').hidden = rec || src.kind !== 'midi';
+  $('ways').hidden = src.tune === null || none; $('fixing').hidden ||= rec;
   $('asnotes').checked = !rec; $('asrecording').checked = rec; $('asnotes').disabled = src.tune === null; $('asrecording').disabled = none;
-  $('why').textContent = src.kind === 'midi' ? 'A MIDI file is a list of notes with no sound in it, so there is no recording to play.' : none ? 'To choose Recording, open a recording or record something. The example is only notes.' : src.tune === null ? 'There are no Atari notes, because the page heard no clear tune.' : '';
+  $('why').textContent = src.kind === 'midi' ? 'A MIDI file is a list of notes with no sound in it, so there is no recording to play.' : src.tune === null && src.kind !== 'sample' ? 'There are no Atari notes, because the page heard no clear tune.' : '';
   if (!rec) return;
   for (const r of document.querySelectorAll('[name=version]')) r.checked = r.value === version;
   $('play').disabled = $('wav').disabled = false; wave();
   const all = recorded(), secs = Math.round(all.length / LEVEL_RATE);
-  $('about').textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}, as ${all.length.toLocaleString('en')} levels from 0 to 15, about 7,850 a second. ${VERSIONS[version].about}`;
+  $('about').textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}. ${VERSIONS[version].about}`;
+  $('cents').textContent = `${all.length.toLocaleString('en')} levels from 0 to 15, about 7,850 a second.`;
 }
 function wave() {                                                          // the levels, lowest to highest in each column
   const c = $('wave'), all = recorded(), W = c.width = Math.max(300, Math.round(c.clientWidth * devicePixelRatio)), H = c.height = Math.round(150 * devicePixelRatio), g = c.getContext('2d'), row = H / 16; g.fillStyle = '#62cdf2';
@@ -243,6 +248,15 @@ function example() {
   const all = [...A, [E, 6], [D, 2], [D, 8], ...A, [D, 6], [C, 2], [C, 8], [D, 4], [D, 4], [E, 4], [C, 4], [D, 4], [E, 2], [F, 2], [E, 4], [C, 4], [D, 4], [E, 2], [F, 2], [E, 4], [D, 4], [C, 4], [D, 4], [low, 8], ...A, [D, 6], [C, 2], [C, 8]];
   let at = 0; return { kind: 'example', name: 'Ode to Joy', title: 'Ode to Joy', bpm: 120, time: '4/4', first: 0, bass: null, tune: all.map(([midi, len], id) => { const n = { id, at, len, midi }; at += len; return n; }) };
 }
+// A chorus from Third Voice, kept inside the page. It is a whole band, so there are no notes to find.
+let sample = null;
+async function poleTen() {
+  stop(); const turn = ++busy; recorder?.stop(); const c = context();
+  sample ??= await c.decodeAudioData(Uint8Array.from(atob($('clip').textContent), (x) => x.charCodeAt(0)).buffer); if (turn !== busy) return;
+  open({ kind: 'sample', name: 'Pole Ten', title: 'Pole Ten', tune: null, recording: sample, sound: sample.getChannelData(0), version: 'band' }); say('This is Pole Ten, a recording of a whole band.'); play();
+}
+$('ode').onclick = () => { busy++; recorder?.stop(); open(example()); say('This is Ode to Joy, in Atari notes.'); play(); };
+$('poleten').onclick = () => poleTen().catch(() => say('This browser could not play the example.', true));
 $('input').addEventListener('change', (e) => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ''; });
 for (const t of ['dragenter', 'dragover']) addEventListener(t, (e) => { e.preventDefault(); $('drop').classList.add('over'); });
 for (const t of ['dragleave', 'drop']) addEventListener(t, (e) => { e.preventDefault(); if (t === 'drop' || !e.relatedTarget) $('drop').classList.remove('over'); });
