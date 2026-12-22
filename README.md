@@ -2,6 +2,8 @@
 
 *Your song, as the Atari would sing it.*
 
+**Use it at [song-to-atari.retroverse.studio](https://song-to-atari.retroverse.studio/).**
+
 A web page that takes a MIDI file, a recording of one voice or instrument, or a hum into the microphone, and plays it on the Atari 2600's two sound channels: one for the tune, one for the bass. Fix any wrong notes, then save the sound as a WAV or the song as a [Two Voices](https://github.com/retroverse-studios/two-voices) song file. Nothing is uploaded.
 
 Still to come: words, and a cartridge of your own songs. [`docs/spec.md`](docs/spec.md) has the plan.

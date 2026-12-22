@@ -37,3 +37,7 @@ The idea note did not say which step the note fixing belonged to. The model put 
 
 - Its first comparison with the cartridge's recording failed, and the comparison was wrong, not the player. The cartridge fades notes on every fourth TV frame, whichever frame a note starts on.
 - Its first microphone test passed when nothing had been heard. The page still showed the notes of the file before, and the test read those. The cause of the silence was Chrome's sound sandbox, which kept the pretend microphone from its file. The test now stands alone and has to hear the tune.
+
+### 6. Going public
+
+Michael set up the address and asked whether the project needed a landing page. The tool is the front page, so a visitor can press Play straight away. He said yes to publishing, and the repo and site went up the same day.
