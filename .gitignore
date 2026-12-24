@@ -14,6 +14,8 @@ journal-raw/
 songs/
 # except the page's own example, a chorus from Third Voice
 !page/pole-ten.mp3
+# and the page's own song, also from Third Voice
+!site/song/*.mp3
 
 # build output
 build/

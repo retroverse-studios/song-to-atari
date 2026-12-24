@@ -111,3 +111,7 @@ Michael asked for a review and suggestions, then asked for all of them to be don
 - **Cents.** The page now says "Nicely in tune", "A little out of tune" or "Clearly out of tune". The figures are under "The numbers". The lines between the three, at 12 and 22 cents on average, are the model's guess.
 - **Help** is folded into five headings.
 - **Shared links** have a picture, and the page links to Third Voice's songs.
+
+## 2026-12-24: a song
+
+*Hum It to Me*, playful electro-pop, is on the page, with a **Listen to the song** button near the top. Generative AI models wrote the words from this project's own documents and made the music and singing, and Michael picked it by ear from three takes. It belongs to [Third Voice](https://third-voice.retroverse.studio/). The page's rules now let it play a sound file from its own site. It still sends nothing anywhere.

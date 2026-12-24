@@ -15,6 +15,10 @@ No AI model runs in the page. The notes in a recording are found by ordinary sig
 
 The idea is mine: bring a piece of music, and hear the Atari play its tune and a bass on its two channels. I decided that it should be a project of its own, beside Two Voices, that visitors' songs never leave their browser, and the order to build it in. I asked for Recording after hearing the speech in Film to Atari. I asked whether the flat or sharp note should be a choice, and agreed to the two choices the page now has: the key, and the other note for one that sounds sour. [`JOURNAL.md`](JOURNAL.md) records the decisions as they happen.
 
+## The song
+
+*Hum It to Me*, the song on this project's page, is one to listen to. Generative AI models wrote its words, from the project's README, and made its music and singing. Michael Borck picked it by ear from three takes. [How the song was made](https://third-voice.retroverse.studio/making-of.html) is told in the Third Voice project, which keeps our songs.
+
 ## What AI did not make
 
 The sound chip is adapted from Christian Speckner's 6502.ts. The knowledge of which notes the console can play comes from Eckhard Stolberg and Paul Slocum's guides, the pitch-finding method from Alain de Cheveigné and Hideki Kawahara, and the key-finding figures from Carol Krumhansl and Edward Kessler. The [credits](https://github.com/retroverse-studios/song-to-atari#credits) name them all. The example tune is Beethoven's. The example recording, *Pole Ten*, was made with generative AI models, as [Third Voice's statement](https://third-voice.retroverse.studio/ai-use.html) says.

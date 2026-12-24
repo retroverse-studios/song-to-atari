@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src 'self'; connect-src 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Song to Atari: your song, as the Atari 2600 would sing it</title>
 <meta name="description" content="Hum a tune, open a MIDI file, or play any recording as an Atari 2600 would. It all happens in your browser, and nothing is uploaded.">
@@ -67,6 +67,7 @@ input[type=range]{width:100%;min-height:36px;accent-color:var(--link)}
 <header class="band top"><div class="in">
 <h1>Song to Atari</h1>
 <p class="lede">Hum a tune, open a MIDI file, or play any recording as an Atari 2600 would.</p>
+<!-- third-voice:cta --><p><a style="text-decoration:none" class="btn" href="#song">Listen to the song</a></p><!-- /third-voice:cta -->
 <main>
 <div class="bring" id="drop"><p>Drop a MIDI file or a recording here. It stays on this device.</p>
 <input type="file" id="input" accept=".mid,.midi,.kar,.rmi,audio/*"><label class="btn go" for="input">Open a file</label><button type="button" id="record">Record a hum</button></div>
@@ -124,6 +125,85 @@ input[type=range]{width:100%;min-height:36px;accent-color:var(--link)}
 <p>If the song is someone else's, check that you may share it before you do.</p></details>
 </div>
 </div></section>
+
+<!-- third-voice:song -->
+<section id="song" class="band">
+  <div class="in">
+  <h2>The song</h2>
+  <p><em>Hum It to Me</em>, playful electro-pop. You hum a tune and an old machine hums it back on its two sound channels, one for the tune and one for the bass, a little out of tune. It is a song to listen to.</p>
+  <audio controls preload="none" src="song/hum-it-to-me.mp3" style="display:block;width:100%;max-width:36rem;margin:1rem 0"></audio>
+  <div class="do">
+    <a class="btn go" style="text-decoration:none" href="song/hum-it-to-me.mp3" download>Download the MP3&nbsp;<small>4.4 MB</small></a>
+    <a class="btn" style="text-decoration:none" href="lyrics.html">The lyrics</a>
+  </div>
+  <details style="margin:1rem 0"><summary>The words</summary><p style="white-space:pre-line">I had a tune stuck in my head
+I sang it walking home
+I didn't know a single note
+I hummed it on my own
+The old machine was listening
+It had one thing to say
+I've only got two voices, friend
+But hum it anyway
+
+Hum it to me, hum it to me
+I'll hum it back to you
+One for the tune, one for the bass
+And that will have to do
+A little bit sharp, a little bit flat
+But I know how it goes
+Hum it to me, hum it to me
+Everybody knows
+
+It moved the whole thing up a step
+It moved it down by three
+It tried the song in every place
+To find the closest key
+And some notes landed on the line
+And some fell in between
+And that's the way you sing, my friend
+When you're an old machine
+
+Hum it to me, hum it to me
+I'll hum it back to you
+One for the tune, one for the bass
+And that will have to do
+A little bit sharp, a little bit flat
+But I know how it goes
+Hum it to me, hum it to me
+Everybody knows
+
+La la la
+La la la
+Now you
+La la la
+La la la
+Me too
+
+So bring me one your mother sang
+Or one you made today
+You needn't play a single thing
+Just hum and I will play
+There's better singers in the world
+There's bigger bands than two
+But no one else has ever sung
+A song that came from you
+
+Hum it to me, hum it to me
+I'll hum it back to you
+One for the tune, one for the bass
+And that will have to do
+A little bit sharp, a little bit flat
+But I know how it goes
+Hum it to me, hum it to me
+Everybody knows
+
+La la la
+La la la
+Me too</p></details>
+  <p class="small" style="font-size:.9em">Words and music made with generative AI models, and picked by ear by Michael Borck from three takes. <a href="https://third-voice.retroverse.studio/making-of.html">How the song was made</a> · <a href="https://third-voice.retroverse.studio/">More songs, on Third Voice</a> · CC BY-NC-SA 4.0</p>
+  </div>
+</section>
+<!-- /third-voice:song -->
 
 <footer class="band foot"><div class="in">
 <h2>Who made this</h2>

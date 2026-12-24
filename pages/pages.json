@@ -3,6 +3,7 @@
   "pages": [
     { "from": "docs/spec.md", "to": "spec.html", "toc": 2, "description": "The design of Song to Atari: how a hum or a MIDI file becomes a tune and a bass on the Atari 2600." },
     { "from": "AI-USE.md", "to": "ai-use.html" },
-    { "from": "JOURNAL.md", "to": "journal.html" }
+    { "from": "JOURNAL.md", "to": "journal.html" },
+    { "from": "LYRICS.md", "to": "lyrics.html" }
   ]
 }
