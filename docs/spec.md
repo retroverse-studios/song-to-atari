@@ -17,6 +17,7 @@ It makes songs for the [Two Voices](https://two-voices.retroverse.studio/) engin
 | 1 | MIDI and humming in; fix the notes; listen; save a WAV and the song file | Built |
 | 1b | Recording: the sound itself, not notes | Built, versions waiting to be chosen by ear |
 | 1c | A recorded voice with the Atari playing the bass | An experiment, not started |
+| 1d | Talk, Sing or Hum: the microphone, for each way of playing | Built |
 | 2 | Words typed in; a cartridge of one or a few songs | Next |
 | 3 | Full songs, with a band and vocals | Proposed |
 | 4 | Words heard from the vocals | Proposed |
@@ -115,7 +116,30 @@ The recording on one channel, and the console playing the bass on the other. As 
 
 Nobody has tested this mix, on the page or in a cartridge.
 
+## Stage 1d: Talk, Sing or Hum
+
+The visitor chooses before recording, so the page need not guess what it was given.
+
+| Button | How it is played at first | Version |
+| --- | --- | --- |
+| Talk | Recording | Speech |
+| Sing | Recording | Singing |
+| Hum a tune | Atari notes | |
+
+If the page also hears a tune in talking or singing, Atari notes can be chosen afterwards. The television at the top shows how loud the microphone is. The voice can be saved as it was recorded, for Picture Cart, which does its own conversion: giving it the Atari's version would convert it twice.
+
 ## Stage 2: words and a cartridge
+
+### Proposal: which project makes which cartridge
+
+Not agreed yet.
+
+- **Your voice with pictures: Picture Cart.** It can already play a recording for up to about two minutes while photos change. The page links to it. Picture Cart could gain its own Record button and a drawing tool.
+- **Your tunes to sing along to: Two Voices' Build your own.** It could take a song file saved here, beside its own songs. Tried once on 2026-12-25, outside both projects: a computer-made hum went through this page's code to a song file, and Two Voices' builder put it on a 32K cartridge with *Home on the Range*. The cartridge was built, and was not played. Its thirteen volumes stay curated.
+- **A tune in a game: Cartwright.** It could import a song file. Its tunes are one to eight bars of 16 steps, so a long song would be cut. Recordings do not suit it: playing one takes most of the processor's time.
+
+The first plan, below, was to build cartridges in this page.
+
 
 - Words typed or pasted, matched to notes a syllable at a time, in Two Voices' format.
 - Python in the page (Pyodide, served from our own site) can run `songc.py` as it is. A port to JavaScript only if the download, about 10 MB, turns out to matter.

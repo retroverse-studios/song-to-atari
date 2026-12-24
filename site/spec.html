@@ -14,7 +14,7 @@
 </div></header>
 <div class="doc-head"><div class="in"><h1>Song to Atari: spec</h1></div></div>
 <main class="in doc-wrap has-toc">
-  <nav class="toc" aria-label="Contents"><ol><li class="l2"><a href="#what-it-is">What it is</a></li><li class="l2"><a href="#stages">Stages</a></li><li class="l2"><a href="#stage-1-from-a-tune-to-a-song">Stage 1: from a tune to a song</a></li><li class="l2"><a href="#stage-1b-recording">Stage 1b: Recording</a></li><li class="l2"><a href="#stage-1c-a-recorded-voice-and-an-atari-bass-experiment">Stage 1c: a recorded voice and an Atari bass (experiment)</a></li><li class="l2"><a href="#stage-2-words-and-a-cartridge">Stage 2: words and a cartridge</a></li><li class="l2"><a href="#stage-3-full-songs">Stage 3: full songs</a></li><li class="l2"><a href="#stage-4-words-from-vocals">Stage 4: words from vocals</a></li><li class="l2"><a href="#other-ideas">Other ideas</a></li><li class="l2"><a href="#not-included">Not included</a></li></ol></nav>
+  <nav class="toc" aria-label="Contents"><ol><li class="l2"><a href="#what-it-is">What it is</a></li><li class="l2"><a href="#stages">Stages</a></li><li class="l2"><a href="#stage-1-from-a-tune-to-a-song">Stage 1: from a tune to a song</a></li><li class="l2"><a href="#stage-1b-recording">Stage 1b: Recording</a></li><li class="l2"><a href="#stage-1c-a-recorded-voice-and-an-atari-bass-experiment">Stage 1c: a recorded voice and an Atari bass (experiment)</a></li><li class="l2"><a href="#stage-1d-talk-sing-or-hum">Stage 1d: Talk, Sing or Hum</a></li><li class="l2"><a href="#stage-2-words-and-a-cartridge">Stage 2: words and a cartridge</a></li><li class="l2"><a href="#stage-3-full-songs">Stage 3: full songs</a></li><li class="l2"><a href="#stage-4-words-from-vocals">Stage 4: words from vocals</a></li><li class="l2"><a href="#other-ideas">Other ideas</a></li><li class="l2"><a href="#not-included">Not included</a></li></ol></nav>
   <article class="doc">
 <p><em>Your song, as the Atari would sing it.</em></p>
 <h2 id="what-it-is">What it is</h2>
@@ -45,6 +45,11 @@
 <td>1c</td>
 <td>A recorded voice with the Atari playing the bass</td>
 <td>An experiment, not started</td>
+</tr>
+<tr>
+<td>1d</td>
+<td>Talk, Sing or Hum: the microphone, for each way of playing</td>
+<td>Built</td>
 </tr>
 <tr>
 <td>2</td>
@@ -200,7 +205,44 @@
 <li>Both channels go through the same uneven mixing, so a loud bass will squash the recording. How loud it can be is the first thing to find out.</li>
 </ul>
 <p>Nobody has tested this mix, on the page or in a cartridge.</p>
+<h2 id="stage-1d-talk-sing-or-hum">Stage 1d: Talk, Sing or Hum</h2>
+<p>The visitor chooses before recording, so the page need not guess what it was given.</p>
+<table>
+<thead>
+<tr>
+<th>Button</th>
+<th>How it is played at first</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Talk</td>
+<td>Recording</td>
+<td>Speech</td>
+</tr>
+<tr>
+<td>Sing</td>
+<td>Recording</td>
+<td>Singing</td>
+</tr>
+<tr>
+<td>Hum a tune</td>
+<td>Atari notes</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>If the page also hears a tune in talking or singing, Atari notes can be chosen afterwards. The television at the top shows how loud the microphone is. The voice can be saved as it was recorded, for Picture Cart, which does its own conversion: giving it the Atari's version would convert it twice.</p>
 <h2 id="stage-2-words-and-a-cartridge">Stage 2: words and a cartridge</h2>
+<h3 id="proposal-which-project-makes-which-cartridge">Proposal: which project makes which cartridge</h3>
+<p>Not agreed yet.</p>
+<ul>
+<li><strong>Your voice with pictures: Picture Cart.</strong> It can already play a recording for up to about two minutes while photos change. The page links to it. Picture Cart could gain its own Record button and a drawing tool.</li>
+<li><strong>Your tunes to sing along to: Two Voices' Build your own.</strong> It could take a song file saved here, beside its own songs. Tried once on 2026-12-25, outside both projects: a computer-made hum went through this page's code to a song file, and Two Voices' builder put it on a 32K cartridge with <em>Home on the Range</em>. The cartridge was built, and was not played. Its thirteen volumes stay curated.</li>
+<li><strong>A tune in a game: Cartwright.</strong> It could import a song file. Its tunes are one to eight bars of 16 steps, so a long song would be cut. Recordings do not suit it: playing one takes most of the processor's time.</li>
+</ul>
+<p>The first plan, below, was to build cartridges in this page.</p>
 <ul>
 <li>Words typed or pasted, matched to notes a syllable at a time, in Two Voices' format.</li>
 <li>Python in the page (Pyodide, served from our own site) can run <code>songc.py</code> as it is. A port to JavaScript only if the download, about 10 MB, turns out to matter.</li>

@@ -22,8 +22,8 @@ const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 // the cartridge holds a note for at most 255 frames.
 function open(next) {
   stop(); src = next; edits = new Map(); swaps = new Map(); $('key').value = ''; history = []; chosen = null; pcm = null;
-  levels = new Map(); mode = src.tune === null ? 'recording' : 'notes'; if (src.sound) version = src.version ?? (src.tune ? 'singing' : 'speech');
-  $('title').value = src.title; $('partbox').hidden = src.kind !== 'midi'; $('mine').hidden = !src.recording; $('mine').textContent = src.kind === 'sample' ? 'The original' : 'Your recording'; $('more').hidden = src.kind !== 'sample';
+  levels = new Map(); mode = src.tune === null ? 'recording' : 'notes'; if (src.sound) version = src.version ?? (src.tune ? 'singing' : 'speech'); if (src.prefer) mode = src.prefer;
+  $('title').value = src.title; $('partbox').hidden = src.kind !== 'midi'; $('mine').hidden = !src.recording; $('mine').textContent = src.kind === 'sample' ? 'The original' : 'Your recording'; $('more').hidden = src.kind !== 'sample'; $('keep').hidden = !src.mic;
   if (src.kind === 'midi') {
     for (const [id, none] of [['tunepart', null], ['basspart', 'Worked out from the tune']]) {
       $(id).replaceChildren(...(none ? [new Option(none, -1)] : []), ...src.parts.map((p, i) => new Option(`${p.name || 'Part ' + (i + 1)} (${count(p.notes.length, 'note')})`, i)));
@@ -63,37 +63,49 @@ async function openFile(file) {
 }
 const tidy = (t) => t.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim() || 'My Tune';
 
-async function openSound(buffer, name, title, turn) {
-  say('Listening for the notes…'); await pause();
+// how: 'talk', 'sing' or 'hum' from the microphone. The first two are played as recorded.
+async function openSound(buffer, name, title, turn, how) {
+  const voice = how === 'talk' || how === 'sing', doing = voice ? 'Getting your voice ready…' : 'Listening for the notes…', more = { mic: !!how, ...(voice ? { prefer: 'recording', version: how === 'talk' ? 'speech' : 'singing' } : {}) };
+  say(doing); await pause();
   let sound; try { sound = await context().decodeAudioData(buffer); } catch { throw new Error(`This browser could not read ${name}. Try a MIDI, WAV, MP3 or M4A file.`); }
   const size = Math.min(sound.length, LONGEST * sound.sampleRate), mono = new Float32Array(size);
   for (let c = 0; c < sound.numberOfChannels; c++) { const d = sound.getChannelData(c); for (let i = 0; i < size; i++) mono[i] += d[i] / sound.numberOfChannels; }
-  const found = findNotes(await trackPitch(level(resample(mono, sound.sampleRate)), (done) => { if (turn === busy) say(`Listening for the notes… ${Math.round(done * 100)}%`); }));
+  const found = findNotes(await trackPitch(level(resample(mono, sound.sampleRate)), (done) => { if (turn === busy) say(`${doing} ${Math.round(done * 100)}%`); }));
   if (turn !== busy) return;                                             // something else was opened meanwhile
   if (found.length < 3) {
     if (!mono.some((x) => Math.abs(x) > 0.0005)) throw new Error('That is silent. Check the microphone, and try again.');
-    open({ kind: 'sound', name, title, tune: null, recording: sound, sound: mono });
+    open({ kind: 'sound', name, title, tune: null, recording: sound, sound: mono, ...more });
+    if (voice) { say('This is your voice, as the Atari plays it. Press Play.'); return; }
     say('No clear tune in that, so there are no Atari notes. This is the recording itself. For notes, try again closer to the microphone, singing "da da da" with a small gap between notes.'); return;
   }
   const beat = findBeat(found), twice = beat.bpm < 60 ? 2 : 1, tune = beat.notes.map((n, id) => ({ id, at: n.at * twice, len: n.len * twice, midi: n.midi })), bars = findBars(tune);
-  open({ kind: 'sound', name, title, tune, bass: null, bpm: beat.bpm * twice, time: bars.time, first: bars.first, recording: sound, sound: mono });
+  open({ kind: 'sound', name, title, tune, bass: null, bpm: beat.bpm * twice, time: bars.time, first: bars.first, recording: sound, sound: mono, ...more });
+  if (voice) { say('This is your voice, as the Atari plays it. Press Play. For a tune and a bass instead, choose Atari notes.'); return; }
   say(`Found ${count(found.length, 'note')}.${sound.duration > LONGEST ? ' Only the first two minutes were used.' : ''} Play it, and fix any that are wrong.`);
 }
 
 // ---- the microphone -----------------------------------------------------------------
-async function record() {
+const MICS = { talk: ['Talk', 'Recording. Say something, then press Stop.'], sing: ['Sing', 'Recording. Sing, then press Stop.'], hum: ['Hum a tune', 'Recording. Hum, whistle or sing one tune, then press Stop.'] };
+async function record(how) {
   if (recorder) { recorder.stop(); return; }
-  stop(); const turn = ++busy; let mic; session('auto');
+  stop(); const turn = ++busy, card = $(how), label = card.querySelector('b'); let mic; session('auto');
   // The clean-up that suits phone calls cuts holes in a hum, so ask for none
   try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch { if (turn === busy) say('The page was not allowed to use a microphone, or there is none.', true); return; }
   if (turn !== busy) { mic.getTracks().forEach((t) => t.stop()); return; }  // pressed twice, or a file was opened meanwhile
   const parts = [], began = Date.now(), r = recorder = new MediaRecorder(mic); r.ondataavailable = (e) => parts.push(e.data);
-  const clock = setInterval(() => { const s = Math.floor((Date.now() - began) / 1000); $('record').textContent = `Stop recording (${s}s)`; if (s >= LONGEST) r.stop(); }, 250);
+  const quiet = watchMic(mic), others = Object.keys(MICS).filter((id) => id !== how).map($);
+  const clock = setInterval(() => { const s = Math.floor((Date.now() - began) / 1000); label.textContent = `Stop (${s}s)`; if (s >= LONGEST) r.stop(); }, 250);
   r.onstop = async () => {
-    clearInterval(clock); recorder = null; mic.getTracks().forEach((t) => t.stop()); $('record').textContent = 'Record a hum'; $('record').classList.remove('on'); if (turn !== busy) return;
-    try { await openSound(await new Blob(parts, { type: r.mimeType }).arrayBuffer(), 'your recording', 'My Tune', turn); } catch (e) { if (turn === busy) say(e.message, true); }
+    clearInterval(clock); quiet(); recorder = null; mic.getTracks().forEach((t) => t.stop()); label.textContent = MICS[how][0]; card.classList.remove('on'); for (const o of others) o.disabled = false; $('play').disabled = $('tv').disabled = false; if (turn !== busy) return;
+    try { await openSound(await new Blob(parts, { type: r.mimeType }).arrayBuffer(), 'your recording', how === 'hum' ? 'My Tune' : 'My Voice', turn, how); if (turn === busy) $('msg').scrollIntoView({ block: 'nearest' }); } catch (e) { if (turn === busy) say(e.message, true); }
   };
-  r.start(); $('record').textContent = 'Stop recording (0s)'; $('record').classList.add('on'); say('Recording. Hum, whistle or sing one tune, then press stop.');
+  r.start(); label.textContent = 'Stop (0s)'; card.classList.add('on'); for (const o of others) o.disabled = true; $('play').disabled = $('tv').disabled = true; say(MICS[how][1]);
+}
+// The television shows how loud the microphone is, so it is plain that it hears you
+function watchMic(mic) {
+  const c = context(), from = c.createMediaStreamSource(mic), ear = c.createAnalyser(), wave = new Float32Array(ear.fftSize = 1024), bars = Array(BARS).fill(0); from.connect(ear);
+  const step = setInterval(() => { ear.getFloatTimeDomainData(wave); let top = 0; for (const x of wave) top = Math.max(top, Math.abs(x)); bars.shift(); bars.push(Math.min(16, Math.round(Math.sqrt(top) * 18))); rainbow(bars); }, 60);
+  $('tv').classList.add('playing'); return () => { clearInterval(step); from.disconnect(); $('tv').classList.remove('playing'); tv(0); };
 }
 
 // ---- the song -----------------------------------------------------------------------
@@ -124,7 +136,7 @@ function redo() {
 const COLOURS = ['#ff8f7a', '#ffa95e', '#f5c542', '#d3d94a', '#9fdc5c', '#6adf8a', '#5cdcc0', '#62cdf2', '#8bb4ff', '#b3a0ff', '#dc93f5', '#ff8cc6'];
 let layout = null;
 function draw() {
-  const roll = $('roll'), focus = document.activeElement?.dataset?.id; roll.replaceChildren(); $('play').disabled = $('wav').disabled = $('file').disabled = !made; fix(); if (!made) { $('about').textContent = $('cents').textContent = ''; $('bpmout').textContent = ''; return; }
+  const roll = $('roll'), focus = document.activeElement?.dataset?.id; roll.replaceChildren(); $('play').disabled = $('wav').disabled = $('file').disabled = $('tv').disabled = !made; fix(); if (!made) { tv(0); $('about').textContent = $('cents').textContent = ''; $('bpmout').textContent = ''; return; }
   const { song, fit } = made, X = 9, low = [], from = song.start, bits = [];
   const add = (cls, at, len, top, tag = 'div') => { const e = document.createElement(tag); e.className = cls; e.style.left = 12 + at * X + 'px'; e.style.width = len * X - 2 + 'px'; if (top !== null) e.style.top = top + 'px'; bits.push(e); return e; };
   const heights = melody(song).filter((n) => n[0] !== null).map((n) => n[0]), high = Math.max(...heights) + 1, floor = Math.min(...heights) - 1, H = Math.max(9, Math.min(16, 190 / (high - floor + 1))), y = (m) => 26 + (high - m) * H, basement = y(floor) + H + 14;
@@ -140,13 +152,13 @@ function draw() {
     }
     at += units;
   }
-  at = 0; const deep = fit.bass.filter((n) => n.tone).map((n) => n.tone.cents), least = Math.min(...deep), range = Math.max(1, Math.max(...deep) - least);
-  for (const { tone, units } of fit.bass) { if (tone) add('bass', at, units, basement + 26 * (1 - (tone.cents - least) / range)); at += units; }
+  at = 0; const lows = []; const deep = fit.bass.filter((n) => n.tone).map((n) => n.tone.cents), least = Math.min(...deep), range = Math.max(1, Math.max(...deep) - least);
+  for (const { tone, units } of fit.bass) { const y = tone && 1 - (tone.cents - least) / range; if (tone) { add('bass', at, units, basement + 26 * y); lows.push({ at, units, y }); } at += units; }
   for (const n of ghosts(from, total)) { const e = add('note gone', n.at, n.len, y(Math.max(floor, Math.min(high, melodyPitch(n.id)))), 'button'); e.type = 'button'; e.dataset.id = n.id; e.style.height = H + 'px'; e.tabIndex = -1; e.setAttribute('aria-pressed', n.id === chosen); e.setAttribute('aria-label', 'Deleted note'); low.push({ id: n.id, at: n.at, units: n.len, e, gone: true, midi: melodyPitch(n.id) }); }
   const head = document.createElement('div'); head.id = 'head'; head.hidden = true; roll.append(...bits, head); roll.style.height = basement + 26 + 12 + 14 + 'px'; $('inner').style.width = roll.style.width = total * X + 24 + 'px';
-  low.sort((a, b) => a.at - b.at); layout = { X, notes: low, total }; (low.find((n) => n.id === chosen) ?? low[0]).e.tabIndex = 0;
+  low.sort((a, b) => a.at - b.at); layout = { X, notes: low, total, bass: lows }; (low.find((n) => n.id === chosen) ?? low[0]).e.tabIndex = 0;
   if (focus !== undefined) low.find((n) => String(n.id) === focus)?.e.focus({ preventScroll: true });
-  $('bpmout').textContent = `${Math.round(FPS * 60 / song.tempo)} beats a minute`;
+  tv(0); $('bpmout').textContent = `${Math.round(FPS * 60 / song.tempo)} beats a minute`;
   const secs = Math.round(made.frames / FPS);
   $('about').textContent = `${count(heights.length, 'note')}, ${count(song.bars.length, 'bar')}, ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}. ${tuned(fit, low.filter((n) => Math.abs(n.err) > 35).length)}` + (song.cut ? ` It stops at bar ${song.fromBar + song.bars.length - 1} of ${song.total}, because a song can have 255 notes. To use another part of it, change the first bar.` : '') + (resting ? ' The tuning has changed, so any other notes you had chosen are back to the nearest.' : '');
   $('cents').textContent = `On average the tune is ${Math.round(fit.average)} cents out, and the worst note ${Math.round(fit.worst)}. From one piano key to the next is 100 cents.`;
@@ -160,6 +172,25 @@ function ghosts(from, total) {
   const gone = src.tune.filter((n) => edits.get(n.id)?.gone); if (!gone.length) return [];
   const step = +$('grid').value || bestGrid(edited()), first = firstLine();
   return gone.map((n) => ({ ...snap([n], step)[0] })).map((n) => ({ ...n, at: n.at - first - from })).filter((n) => n.at >= 0 && n.at < total);
+}
+
+// ---- the television at the top ------------------------------------------------------
+// t: seconds into the sound. Notes slide past as blocks; a recording is bars of its 16 levels.
+const BARS = 32, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pen = $('screen').getContext('2d'), wipe = () => { pen.fillStyle = '#0b0614'; pen.fillRect(0, 0, 160, 120); };
+function rainbow(bars) { wipe(); bars.forEach((n, x) => { for (let y = 0; y < n; y++) { pen.fillStyle = COLOURS[y % 12]; pen.fillRect(x * 5, 114 - y * 7, 4, 6); } }); }
+function tv(t) {
+  if (recorder) return;
+  if (mode === 'recording' && src?.sound) {
+    const all = recorded(), step = LEVEL_RATE / 25, from = Math.max(0, Math.floor(t * 25) - 8);
+    rainbow(Array.from({ length: BARS }, (_, i) => { let low = 15, high = 0; for (let k = Math.floor((from + i) * step), end = Math.min(all.length, k + step); k < end; k++) { if (all[k] < low) low = all[k]; if (all[k] > high) high = all[k]; } return Math.max(0, high - low) + 1; }));
+    if (t) { pen.fillStyle = '#fff'; pen.fillRect((Math.floor(t * 25) - from) * 5, 4, 2, 116); } return;
+  }
+  wipe(); if (!made || !layout) return;
+  const at = t * FPS / made.song.tempo * 4, from = Math.max(0, at - 16), X = 2.5, tune = layout.notes.filter((n) => !n.gone), top = Math.max(...tune.map((n) => n.midi)), size = Math.min(8, 72 / (top - Math.min(...tune.map((n) => n.midi)) + 1)), put = (n, y, h) => pen.fillRect(Math.round((n.at - from) * X), Math.round(y), Math.round(n.units * X) - 1, h);
+  for (const n of tune) { pen.fillStyle = t && at >= n.at && at < n.at + n.units ? '#fff' : COLOURS[n.midi % 12]; put(n, 12 + (top - n.midi) * size, Math.max(4, size - 1)); }
+  pen.fillStyle = '#9484ab'; for (const n of layout.bass) put(n, 96 + n.y * 12, 6);
+  if (t) { pen.fillStyle = '#fff'; pen.fillRect(Math.round((at - from) * X), 4, 1, 112); }
 }
 
 // ---- fixing notes ------------------------------------------------------------------
@@ -191,27 +222,28 @@ const context = () => { audio ??= new AudioContext(); if (audio.state === 'suspe
 function start(data, rate, button, move, from = 0) {
   stop(); session('playback'); const c = context(); let buffer = data; if (data instanceof Float32Array) { buffer = c.createBuffer(1, data.length, rate); buffer.copyToChannel(data, 0); }
   const node = c.createBufferSource(); node.buffer = buffer; node.connect(c.destination); node.start(0, from); const me = playing = { node, button, label: button?.textContent, from: c.currentTime + (c.outputLatency || 0) - from };
-  if (button) button.textContent = 'Stop'; node.onended = () => { if (playing === me) stop(); };
+  if (button) button.textContent = 'Stop'; if (button === $('play')) { $('tv').classList.add('playing'); $('tv').setAttribute('aria-label', 'Stop'); } node.onended = () => { if (playing === me) stop(); };
   if (move) { const step = () => { if (playing !== me) return; move(Math.max(0, c.currentTime - me.from)); requestAnimationFrame(step); }; step(); }
 }
-function stop() { if (!playing) return; const p = playing; playing = null; try { p.node.stop(); } catch {} if (p.button) p.button.textContent = p.label; if ($('head')) $('head').hidden = true; $('wavehead').hidden = true; layout?.notes.forEach((n) => n.e.classList.remove('now')); }
+function stop() { if (!playing) return; const p = playing; playing = null; try { p.node.stop(); } catch {} if (p.button) p.button.textContent = p.label; if ($('head')) $('head').hidden = true; $('wavehead').hidden = true; layout?.notes.forEach((n) => n.e.classList.remove('now')); if (p.button === $('play')) { $('tv').classList.remove('playing'); $('tv').setAttribute('aria-label', 'Play'); tv(0); } }
 const recorded = () => { if (!levels.has(version)) levels.set(version, asRecording(src.sound, src.recording.sampleRate, version)); return levels.get(version); };
 const samples = () => (mode === 'recording' ? levelSound(recorded()) : pcm ??= sound(registers(made)));
 function blip(tone) { const regs = new Uint8Array(24 * 6); for (let f = 0; f < 20; f++) regs.set([tone.c, tone.f, Math.max(7, 12 - (f >> 2))], f * 6); start(sound(regs), WAV_RATE, null); }
 function play() {
   if (playing?.button === $('play')) { stop(); return; }
   if (mode === 'recording') { playRecording(); return; }
-  const box = $('scroll'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const box = $('scroll'), still = calm();
   start(samples(), WAV_RATE, $('play'), (t) => {
     const at = t * FPS / made.song.tempo * 4, x = 12 + at * layout.X; $('head').hidden = at > layout.total; $('head').style.left = x + 'px';
+    if (!still) tv(t);
     for (const n of layout.notes) n.e.classList.toggle('now', !n.gone && at >= n.at && at < n.at + n.units);
-    if (at <= layout.total && (x < box.scrollLeft || x > box.scrollLeft + box.clientWidth * (calm ? 0.95 : 0.6))) box.scrollLeft = calm ? x - 20 : x - box.clientWidth * 0.6;
+    if (at <= layout.total && (x < box.scrollLeft || x > box.scrollLeft + box.clientWidth * (still ? 0.95 : 0.6))) box.scrollLeft = still ? x - 20 : x - box.clientWidth * 0.6;
   });
 }
 // ---- the recording itself -----------------------------------------------------------
 function playRecording(from = 0) {
   const all = samples(), long = all.length / WAV_RATE;
-  start(all, WAV_RATE, $('play'), (t) => { $('wavehead').hidden = false; $('wavehead').style.left = `${Math.min(100, t / long * 100)}%`; }, from);
+  start(all, WAV_RATE, $('play'), (t) => { $('wavehead').hidden = false; $('wavehead').style.left = `${Math.min(100, t / long * 100)}%`; if (!calm()) tv(t); }, from);
 }
 function show() {
   const rec = mode === 'recording', none = !src.sound;
@@ -222,7 +254,7 @@ function show() {
   $('why').textContent = src.kind === 'midi' ? 'A MIDI file is a list of notes with no sound in it, so there is no recording to play.' : src.tune === null && src.kind !== 'sample' ? 'There are no Atari notes, because the page heard no clear tune.' : '';
   if (!rec) return;
   for (const r of document.querySelectorAll('[name=version]')) r.checked = r.value === version;
-  $('play').disabled = $('wav').disabled = false; wave();
+  $('play').disabled = $('tv').disabled = $('wav').disabled = false; wave(); tv(0);
   const all = recorded(), secs = Math.round(all.length / LEVEL_RATE);
   $('about').textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}. ${VERSIONS[version].about}`;
   $('cents').textContent = `${all.length.toLocaleString('en')} levels from 0 to 15, about 7,850 a second.`;
@@ -261,7 +293,7 @@ $('input').addEventListener('change', (e) => { if (e.target.files[0]) openFile(e
 for (const t of ['dragenter', 'dragover']) addEventListener(t, (e) => { e.preventDefault(); $('drop').classList.add('over'); });
 for (const t of ['dragleave', 'drop']) addEventListener(t, (e) => { e.preventDefault(); if (t === 'drop' || !e.relatedTarget) $('drop').classList.remove('over'); });
 addEventListener('drop', (e) => { if (e.dataTransfer?.files[0]) openFile(e.dataTransfer.files[0]); });
-$('record').onclick = record; $('play').onclick = play; $('mine').onclick = () => (playing?.button === $('mine') ? stop() : start(src.recording, 0, $('mine')));
+for (const id of Object.keys(MICS)) $(id).onclick = () => record(id); $('play').onclick = $('tv').onclick = play; $('keep').onclick = () => save(wav(src.sound, src.recording.sampleRate), 'audio/wav', '-recorded.wav'); $('mine').onclick = () => (playing?.button === $('mine') ? stop() : start(src.recording, 0, $('mine')));
 $('wav').onclick = () => save(wav(samples(), WAV_RATE), 'audio/wav', mode === 'recording' ? `-atari-${version}.wav` : '-atari.wav'); $('file').onclick = () => save(songFile(made.song), 'text/plain', '.txt');
 $('up').onclick = () => nudge(1); $('down').onclick = () => nudge(-1); $('delete').onclick = remove; $('undo').onclick = () => { [edits, swaps] = JSON.parse(history.pop()).map((l) => new Map(l)); redo(); }; $('other').onclick = swap;
 $('tunepart').onchange = () => { usePart(); edits = new Map(); swaps = new Map(); history = []; chosen = null; $('from').value = 1; $('bars').value = ''; pickups(src.first); redo(); }; $('basspart').onchange = () => { usePart(); redo(); };
@@ -273,5 +305,5 @@ $('roll').addEventListener('keydown', (e) => {
   else if (n && !n.gone && e.key === 'ArrowUp') nudge(1); else if (n && !n.gone && e.key === 'ArrowDown') nudge(-1); else if (n && (e.key === 'Delete' || e.key === 'Backspace')) remove(); else return;
   e.preventDefault();
 });
-if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) $('record').hidden = true;
+if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) for (const id of Object.keys(MICS)) $(id).hidden = true;
 open(example());

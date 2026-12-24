@@ -5,15 +5,15 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src 'self'; connect-src 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Song to Atari: your song, as the Atari 2600 would sing it</title>
-<meta name="description" content="Hum a tune, open a MIDI file, or play any recording as an Atari 2600 would. It all happens in your browser, and nothing is uploaded.">
+<meta name="description" content="Talk, sing or hum, and hear an Atari 2600 play it back. Or open a song you have. It all happens in your browser, and nothing is uploaded.">
 <meta property="og:title" content="Song to Atari">
-<meta property="og:description" content="Hum a tune, open a MIDI file, or play any recording as an Atari 2600 would.">
+<meta property="og:description" content="Talk, sing or hum, and hear an Atari 2600 play it back. Or open a song you have.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://song-to-atari.retroverse.studio/">
 <meta property="og:image" content="https://song-to-atari.retroverse.studio/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Song to Atari: the notes of Ode to Joy as coloured blocks">
+<meta property="og:image:alt" content="Song to Atari: the notes of Ode to Joy as coloured blocks on an old television">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23231536' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23ff8f7a' d='M2 9h4v2H2z'/%3E%3Cpath fill='%23f5c542' d='M6 6h4v2H6z'/%3E%3Cpath fill='%2362cdf2' d='M10 3h4v2h-4z'/%3E%3C/svg%3E">
 <style>
@@ -21,19 +21,36 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--back);color:var(--ink);font:17px/1.55 "Gill Sans","Gill Sans MT",Seravek,"Trebuchet MS",sans-serif;overflow-x:clip}
 .band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
-.top{background:var(--sun)}
+.top{background:var(--sun);overflow:hidden}
 h1{font-size:clamp(42px,7vw,82px);line-height:.95;letter-spacing:-.02em;margin:0 0 12px;font-weight:700}
 h2{font-size:25px;line-height:1.15;margin:0 0 10px}p+h2{margin-top:30px}
 h3{font-size:19px;margin:0 0 10px}
 p{margin:0 0 14px;max-width:66ch}a{color:var(--link)}
 .lede{font-size:clamp(18px,2vw,22px);max-width:50ch;margin-bottom:22px}
-.bring{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;border:2px dashed var(--ink);border-radius:14px;padding:14px;margin-bottom:16px}
-.bring.over{background:#ffd868}.bring p{margin:0;flex:1 1 260px}
+.hero{padding-bottom:0}.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,4vw,60px);align-items:center}
+.hear a{font-weight:700;color:var(--ink)}.edge{display:block;width:100%;height:clamp(34px,6vw,80px);margin:-1px 0;position:relative}
+.scene{position:relative;align-self:end}.scene::after,.scene::before{content:"";position:absolute;left:calc(100% - 1px);width:100vw;top:84.7%;bottom:0;background:linear-gradient(#d9682c 14%,#a8431c 14% 56%,#86300f 56% 60%,#a8431c 60%)}.scene::before{display:none;left:auto;right:calc(100% - 1px)}.scene>svg{display:block;width:100%}
+#tv{position:absolute;left:14.4%;top:20%;width:50.2%;height:51%;min-height:0;padding:0;border:0;border-radius:7%/9%;overflow:hidden;background:#000}
+#screen{display:block;width:100%;height:100%;image-rendering:pixelated}#arrow{position:absolute;width:24%;left:38%;top:34%}#tv.playing #arrow{display:none}#tv:disabled{opacity:1}
+.tool{background:var(--ink);color:#fff;padding-top:clamp(14px,2vw,28px)}.tool>.in>h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:16px}.tool a{color:var(--sun)}
+.tool :focus-visible{outline-color:#fff}.tool .panel :focus-visible{outline-color:var(--link)}
+.starts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.starts button,.pick label{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;gap:8px;width:100%;height:100%;min-height:200px;padding:18px;border:0;border-radius:16px;color:var(--ink);font-weight:400;line-height:1.35;cursor:pointer}
+.starts svg{width:56px;height:56px;fill:var(--ink);margin-bottom:auto}.pick label span{font-weight:400;margin:0}.starts b{font-size:clamp(21px,2.2vw,27px);line-height:1.1}
+#talk{background:#ff8f7a}#sing{background:#f5c542}#hum{background:#6adf8a}.pick{position:relative}.pick label{background:#62cdf2}
+.starts button.on.on,.starts #talk.on,.starts #sing.on,.starts #hum.on{background:#fff;color:var(--bad)}.starts button.on svg{fill:var(--bad)}.starts button:hover,.pick label:hover{filter:brightness(1.08)}
+.starts.over .pick label,.pick input:focus-visible+label{outline:4px solid #fff;outline-offset:3px}
+.tool .try button{border-color:#8d8398;color:#fff}fieldset small{font-size:15px;color:#cfc4da}
+.carts{background:#62cdf2}.carts h2,.tape h2{font-size:clamp(30px,4.4vw,50px);line-height:1.02}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;margin-top:22px}
+.cart{display:flex;flex-direction:column;background:#fff;border:solid var(--ink);border-width:22px 10px 10px;border-radius:14px 14px 4px 4px;padding:20px}.cart h3{font-size:23px}.cart p:last-child{margin:auto 0 0}.cart a{text-decoration:none}
+#song{background:#ff8f7a}#song a:not(.btn){color:var(--ink)}#song audio{display:block;width:100%;max-width:36rem;margin:1rem 0}.tape{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(20px,5vw,64px);align-items:start}.tape svg{width:100%}
+@media(max-width:860px){.tape{grid-template-columns:minmax(0,1fr)}.tape svg{max-width:340px}.starts{grid-template-columns:repeat(2,minmax(0,1fr))}.starts button,.pick label{min-height:170px;padding:14px}.starts svg{width:42px;height:42px}}
+@media(max-width:700px){.hero .in{grid-template-columns:minmax(0,1fr);gap:4px}.hero p{margin-bottom:8px}.hero .lede{font-size:18px;line-height:1.4}.scene::before{display:block}.scene{width:88%;margin:auto}.tool{padding-top:6px}.tool>.in>h2{font-size:21px;margin-bottom:12px}.starts{gap:10px}.starts button,.pick label{min-height:140px;padding:12px;gap:5px;font-size:16px}.starts svg{width:34px;height:34px}}
 button,.btn{font:inherit;font-weight:700;line-height:1.1;min-height:46px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
 .go{background:var(--ink);color:#fff}.on{background:var(--bad);border-color:var(--bad);color:#fff}button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:3px solid var(--link);outline-offset:2px}
-input[type=file]{position:absolute;opacity:0;width:1px;height:1px}input[type=file]:focus-visible+.btn{outline:3px solid var(--link);outline-offset:3px}
-.deck{background:var(--ink);color:#fff;border-radius:18px;padding:16px}.deck :focus-visible{outline-color:var(--sun)}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.deck{background:#38274f;color:#fff;border-radius:18px;padding:16px}.deck :focus-visible{outline-color:var(--sun)}
 #scroll{overflow-x:auto;background:#000;border-radius:10px}#inner{min-width:100%}#roll{position:relative;min-width:100%}
 .bar{position:absolute;bottom:0;border-left:1px solid #4a4058;color:#b3a8c0;font-size:13px;line-height:20px;padding-left:5px;pointer-events:none}
 #roll .note{position:absolute;min-height:0;padding:0;border:0;border-radius:0;touch-action:manipulation}
@@ -45,36 +62,63 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}input[type=fil
 .bass{position:absolute;height:8px;background:#7a6e8a}#head{position:absolute;top:22px;bottom:0;width:2px;background:#fff;pointer-events:none}
 .keys{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}.keys p{flex:1 1 220px}#which{margin:12px 0 0}#fixing{margin:12px 0 0}.keys button{border-color:#8d8398;color:#fff}.keys .go{background:var(--sun);border-color:var(--sun);color:var(--ink);min-width:110px}
 fieldset{border:0;margin:0;padding:0}legend{font-weight:700;padding:0;float:left;margin-right:16px;line-height:46px}
-#ways,#versions{display:flow-root}#ways{margin-bottom:12px}#versions{margin-top:12px}
+#ways,#versions{display:flow-root}#ways input{accent-color:var(--sun)}#settings{margin-top:14px}#settings .row{padding-top:6px}#ways{margin-bottom:12px}#versions{margin-top:12px}
 fieldset label{display:inline-flex;align-items:center;gap:8px;min-height:46px;margin-right:20px;cursor:pointer}fieldset label span{margin:0}fieldset input{width:20px;height:20px;margin:0;accent-color:var(--link)}#versions input{accent-color:var(--sun)}
 fieldset label:has(:disabled){opacity:.55;cursor:default}#why,#more{margin:0 0 12px}#why:empty{display:none}
 #wavebox{position:relative;background:#000;border-radius:10px;overflow:hidden}#wave{display:block;width:100%;height:150px}#wavehead{position:absolute;top:0;bottom:0;width:2px;background:#fff}
 #about{margin:0;color:#fff;max-width:80ch}#exact{font-size:16px;color:#d9cfe3}#exact p{margin:0}#exact summary{padding-bottom:4px}
 .try{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin-bottom:14px}.try p{margin:0}
-.panel{background:var(--paper);border-radius:18px;padding:clamp(18px,2.4vw,28px);margin-top:16px}
+.panel{background:var(--paper);color:var(--ink);border-radius:18px;padding:clamp(18px,2.4vw,28px);margin-top:16px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px 18px}#partbox{margin-bottom:14px}
 label span{display:block;font-weight:700;margin-bottom:4px}label output{font-weight:400;color:var(--soft)}
 select,input[type=text],input[type=number]{font:inherit;width:100%;min-height:46px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
 input[type=range]{width:100%;min-height:36px;accent-color:var(--link)}
 .do{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.do button{flex:1 1 190px;min-height:50px}
-#msg{margin:0 0 12px;min-height:1.6em;font-weight:700;max-width:none}.bad{color:var(--bad)}
+#msg{margin:0 0 12px;min-height:1.6em;font-weight:700;max-width:none}.bad{color:#ffb1a1}
 .foot{background:var(--ink);color:#e6dcef;font-size:16px}.foot a{color:var(--sun)}.foot p{max-width:84ch}.foot pre{white-space:pre-wrap;font-size:13px;max-height:300px;overflow:auto}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}
 .help{max-width:820px}.help details{border-bottom:2px solid var(--line)}.help summary h2{display:inline;margin:0;font-size:21px}.help summary{padding:14px 0}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<header class="band top"><div class="in">
-<h1>Song to Atari</h1>
-<p class="lede">Hum a tune, open a MIDI file, or play any recording as an Atari 2600 would.</p>
-<!-- third-voice:cta --><p><a style="text-decoration:none" class="btn" href="#song">Listen to the song</a></p><!-- /third-voice:cta -->
-<main>
-<div class="bring" id="drop"><p>Drop a MIDI file or a recording here. It stays on this device.</p>
-<input type="file" id="input" accept=".mid,.midi,.kar,.rmi,audio/*"><label class="btn go" for="input">Open a file</label><button type="button" id="record">Record a hum</button></div>
+<header class="top"><div class="band hero"><div class="in">
+<div><h1>Song to Atari</h1>
+<p class="lede">Talk, sing or hum, and hear an Atari 2600 play it back. Or open a song you have.</p>
+<p>It all happens in this page. What you record or open stays on this device.</p>
+<!-- third-voice:cta --><p class="hear"><a href="#song">Hear <em>Hum It to Me</em>, an AI-generated song about Song to Atari</a></p><!-- /third-voice:cta --></div>
+<div class="scene"><svg viewBox="0 0 640 470" aria-hidden="true">
+<path d="M0 398H640V470H0Z" fill="#a8431c"/><path d="M0 398H640V408H0Z" fill="#d9682c"/><path d="M0 440H640" stroke="#86300f" stroke-width="3"/>
+<path d="M288 62L212 6M300 62L392 2" stroke="#5e4d68" stroke-width="5" stroke-linecap="round"/><circle cx="212" cy="6" r="6" fill="#231536"/><circle cx="392" cy="6" r="6" fill="#231536"/><path d="M262 64Q294 36 326 64Z" fill="#231536"/>
+<path d="M84 376H124L112 402H92ZM470 376H510L500 402H480Z" fill="#3c1c10"/>
+<rect x="56" y="60" width="484" height="324" rx="26" fill="#6b3017"/><path d="M56 104V86A26 26 0 0 1 82 60H514A26 26 0 0 1 540 86V96A26 26 0 0 0 514 70H82A26 26 0 0 0 56 96Z" fill="#a9572a"/>
+<path d="M66 130C180 122 360 142 530 128M66 356C200 364 380 346 530 358" stroke="#7f3d1f" stroke-width="3" fill="none"/>
+<rect x="76" y="80" width="354" height="272" rx="30" fill="#180d26"/><rect x="84" y="88" width="338" height="256" rx="24" fill="#3a2a50"/>
+<rect x="438" y="80" width="76" height="272" rx="10" fill="#e6d3a4"/><path d="M438 90A10 10 0 0 1 448 80H504A10 10 0 0 1 514 90V92H438Z" fill="#fbedc6"/>
+<circle cx="476" cy="123" r="23" fill="#231536"/><circle cx="476" cy="121" r="17" fill="#6d5a80"/><path d="M476 121L486 108" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+<circle cx="476" cy="183" r="23" fill="#231536"/><circle cx="476" cy="181" r="17" fill="#6d5a80"/><path d="M476 181L464 171" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+<g stroke="#8b744c" stroke-width="4" stroke-linecap="round"><path d="M447 232H505"/><path d="M447 243H505"/><path d="M447 254H505"/><path d="M447 265H505"/><path d="M447 276H505"/><path d="M447 287H505"/><path d="M447 298H505"/><path d="M447 309H505"/><path d="M447 320H505"/></g>
+<path d="M270 440H590L600 452H262Z" fill="#74290d"/>
+<path d="M378 326H470V366H378Z" fill="#231536"/><path d="M384 332H464V352H384Z" fill="#ff8f7a"/><path d="M392 338h12v4h-12zM406 334h12v4h-12zM420 342h12v4h-12zM434 336h12v4h-12z" fill="#231536"/>
+<path d="M290 356H552L574 414H268Z" fill="#241a2e"/><path d="M290 356H552L555 362H288Z" fill="#54465f"/><g stroke="#0f0917" stroke-width="4"><path d="M300 362L293 388"/><path d="M312 362L305 388"/><path d="M324 362L317 388"/><path d="M336 362L329 388"/><path d="M348 362L341 388"/><path d="M360 362L353 388"/><path d="M372 362L365 388"/><path d="M384 362L377 388"/><path d="M396 362L389 388"/><path d="M408 362L401 388"/><path d="M420 362L413 388"/><path d="M432 362L425 388"/><path d="M444 362L437 388"/><path d="M456 362L449 388"/><path d="M468 362L461 388"/><path d="M480 362L473 388"/><path d="M492 362L485 388"/><path d="M504 362L497 388"/><path d="M516 362L509 388"/><path d="M528 362L521 388"/><path d="M540 362L533 388"/></g>
+<path d="M277 388H565L574 414H268Z" fill="#382b45"/><rect x="306" y="391" width="8" height="15" rx="3" fill="#e9e4da"/><rect x="306" y="399" width="8" height="7" rx="3" fill="#a49c90"/><rect x="340" y="391" width="8" height="15" rx="3" fill="#e9e4da"/><rect x="340" y="399" width="8" height="7" rx="3" fill="#a49c90"/><rect x="496" y="391" width="8" height="15" rx="3" fill="#e9e4da"/><rect x="496" y="399" width="8" height="7" rx="3" fill="#a49c90"/><rect x="530" y="391" width="8" height="15" rx="3" fill="#e9e4da"/><rect x="530" y="399" width="8" height="7" rx="3" fill="#a49c90"/>
+<rect x="264" y="412" width="314" height="32" rx="5" fill="#8a451f"/><path d="M264 417A5 5 0 0 1 269 412H573A5 5 0 0 1 578 417V419H264Z" fill="#c27238"/><path d="M272 430C340 424 420 438 570 429" stroke="#6b3017" stroke-width="2.5" fill="none"/>
+<path d="M196 430C224 452 240 444 266 432" stroke="#180d26" stroke-width="6" fill="none"/>
+<path d="M98 412H186L200 446H84Z" fill="#241a2e"/><path d="M98 412H186L189 419H95Z" fill="#54465f"/><ellipse cx="142" cy="418" rx="24" ry="8" fill="#0f0917"/><path d="M135 418L139 352A7 7 0 0 1 153 352L150 418Z" fill="#382b45"/><path d="M147 346A7 7 0 0 1 153 352L150 418H146Z" fill="#6d5a80"/><circle cx="106" cy="423" r="6" fill="#ff5d3d"/>
+</svg>
+<button type="button" id="tv" aria-label="Play"><canvas id="screen" width="160" height="120"></canvas><svg id="arrow" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="30" fill="#f6bd2c"/><path d="M23 17L45 30L23 43Z" fill="#231536"/></svg></button></div>
+</div></div><svg class="edge" viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true"><path fill="#231536" d="M0 80V50L10 53.4L20 55.9L30 57.2L40 57.1L50 56.1L60 54.5L70 52.5L80 50.8L90 49.5L100 49.0L110 49.3L120 50.3L130 51.8L140 53.5L150 55.0L160 55.9L170 55.9L180 54.6L190 52.1L200 48.3L210 43.5L220 38.1L230 32.5L240 27.3L250 22.9L260 19.7L270 18.0L280 17.9L290 19.4L300 22.2L310 25.9L320 30.1L330 34.4L340 38.2L350 41.3L360 43.5L370 44.6L380 44.9L390 44.5L400 43.7L410 43.0L420 42.8L430 43.3L440 44.6L450 46.9L460 50.0L470 53.6L480 57.3L490 60.6L500 63.2L510 64.7L520 64.7L530 63.1L540 60.0V56H576V40H600V32H624V24H648V24H672V32H696V32H720V32H744V32H768V32H792V40H816V48H840V64H864V64H888V64H912V56H936V40H960V40H984V40H1008V40H1032V40H1056V32H1080V24H1104V24H1128V24H1152V32H1176V48H1200V56H1224V80Z"/></svg></header>
+<main class="band tool"><div class="in">
+<h2 id="begin">Start with your voice, or a file</h2>
+<div class="starts" id="drop">
+<button type="button" id="talk"><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M2 2h12v1h1v7h-1v1H8v1H7v1H6v1H4v-3H2v-1H1V3h1zM4 5v2h2V5zM7 5v2h2V5zM10 5v2h2V5z"/></svg><b>Talk</b><span>Say anything. The Atari plays your own voice, words and all.</span></button>
+<button type="button" id="sing"><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M6 1h4v1h1v6h-1v1H6V8H5V2h1zM3 6h1v3h1v1h1v1h4v-1h1V9h1V6h1v4h-1v1h-1v1H9v2h3v1H4v-1h3v-2H5v-1H4v-1H3z"/></svg><b>Sing</b><span>Sing a song. The Atari plays your own voice, words and all.</span></button>
+<button type="button" id="hum"><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M6 2h8v9h-1v1h-3v-1H9V9h1V8h2V5H8v7H7v1H4v-1H3v-2h1V9h2z"/></svg><b>Hum a tune</b><span>Hum or whistle. The Atari plays the notes, and adds a bass.</span></button>
+<div class="pick"><input type="file" id="input" accept=".mid,.midi,.kar,.rmi,audio/*"><label for="input"><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M3 1h7v1h1v1h1v1h1v11H3zM5 7v1h6V7zM5 9v1h6V9zM5 11v1h4v-1z"/></svg><b>Open a file</b><span>A MIDI file or any recording. You can drop one here too.</span></label></div>
+</div>
 <div class="try" id="examples"><p>Or hear an example:</p><button type="button" id="ode">Ode to Joy, in Atari notes</button><button type="button" id="poleten">Pole Ten, a recording</button></div>
 <p id="msg" role="status">This is Ode to Joy, to start with.</p>
 <fieldset id="ways"><legend>How the Atari plays it</legend>
-<label><input type="radio" name="way" id="asnotes" checked><span>Atari notes</span></label><label><input type="radio" name="way" id="asrecording" disabled><span>Recording</span></label>
+<label><input type="radio" name="way" id="asnotes" checked><span>Atari notes <small>best for a hum or one instrument</small></span></label><label><input type="radio" name="way" id="asrecording" disabled><span>Recording <small>best for talking and singing</small></span></label>
 </fieldset>
 <p id="why"></p>
 <p id="more" hidden>This is the chorus of a song by <a href="https://third-voice.retroverse.studio/">Third Voice</a>, for our game Last Spur (CC BY-NC-SA 4.0). Every song there can be heard <a href="https://third-voice.retroverse.studio/#through-the-atari">Through the Atari</a>.</p>
@@ -92,25 +136,38 @@ input[type=range]{width:100%;min-height:36px;accent-color:var(--link)}
 <label><span>The tune</span><select id="tunepart"></select></label>
 <label><span>The bass</span><select id="basspart"></select></label>
 </div>
-<div class="row">
 <label><span>Title</span><input type="text" id="title" maxlength="40" autocomplete="off"></label>
-<label class="notes"><span>Speed</span><input type="range" id="bpm" min="60" max="220" step="1"><output id="bpmout"></output></label>
-<label class="notes"><span>Key</span><select id="key"><option value="">Choose for me</option></select></label>
-<label class="notes"><span>Time</span><select id="time"></select></label>
-<label class="notes"><span>First note falls on</span><select id="pickup"></select></label>
-<label class="notes"><span>Shortest note</span><select id="grid"><option value="0">Choose for me</option><option value="2">Half a beat</option><option value="1">A quarter of a beat</option></select></label>
-<label class="notes"><span>First bar</span><input type="number" id="from" min="1" step="1" value="1"></label>
-<label class="notes"><span>Bars to use</span><input type="number" id="bars" min="1" step="1" placeholder="All"></label>
+<details class="notes" id="settings"><summary>Speed, key and other settings</summary>
+<div class="row">
+<label><span>Speed</span><input type="range" id="bpm" min="60" max="220" step="1"><output id="bpmout"></output></label>
+<label><span>Key</span><select id="key"><option value="">Choose for me</option></select></label>
+<label><span>Time</span><select id="time"></select></label>
+<label><span>First note falls on</span><select id="pickup"></select></label>
+<label><span>Shortest note</span><select id="grid"><option value="0">Choose for me</option><option value="2">Half a beat</option><option value="1">A quarter of a beat</option></select></label>
+<label><span>First bar</span><input type="number" id="from" min="1" step="1" value="1"></label>
+<label><span>Bars to use</span><input type="number" id="bars" min="1" step="1" placeholder="All"></label>
 </div>
-<div class="do"><button type="button" class="go" id="wav">Save the sound (WAV)</button><button type="button" class="notes" id="file">Save the song file</button></div>
+</details>
+<div class="do"><button type="button" class="go" id="wav">Save the Atari sound (WAV)</button><button type="button" class="notes" id="file">Save the song file</button><button type="button" id="keep" hidden>Save your voice as recorded</button></div>
 </div>
-</main>
-</div></header>
+</div></main>
+
+<section class="band carts" id="cartridge"><div class="in">
+<h2>Put it on a cartridge</h2>
+<p>Two of our other pages make a cartridge file, to play in an emulator or on a real Atari 2600 from a flash cartridge.</p>
+<div class="two">
+<div class="cart"><h3>Your voice, with pictures</h3>
+<p>Picture Cart plays a recording while your photos change. Press "Save your voice as recorded" above, then choose that file there, under the music. With five photos there is room for about two minutes.</p>
+<p><a class="btn go" href="https://picture-cart.retroverse.studio/">Open Picture Cart</a></p></div>
+<div class="cart"><h3>A singalong, with words</h3>
+<p>Two Voices builds a cartridge of up to nine songs that you choose from its own list, with words on the screen. It cannot take a tune you made here yet.</p>
+<p><a class="btn go" href="https://two-voices.retroverse.studio/mix.html">Build a singalong</a></p></div>
+</div></div></section>
 
 <section class="band"><div class="in"><div class="help">
 <details><summary><h2>Getting a good tune</h2></summary>
 <p>A MIDI file works best, because the notes are written in it. The page guesses which part is the tune and which is the bass. You can choose others.</p>
-<p>When you hum, sing "da da da" and leave a small gap between notes. A steady beat helps. Whistling works too, and so does one instrument playing one note at a time.</p>
+<p>To hear your own voice, choose Talk or Sing. Hum a tune is for when you want the Atari to play the notes. For that, sing "da da da" and leave a small gap between notes. A steady beat helps. Whistling works too, and so does one instrument playing one note at a time.</p>
 <p>To turn a recording into notes, the page needs one voice or one instrument. It cannot untangle a whole band yet. Recording can play one.</p></details>
 <details><summary><h2>Fixing a note</h2></summary>
 <p>Choose a note and press Higher, Lower or Delete, or use the arrow keys. Striped notes are ones the Atari can only play far out of tune. How far out is given in cents: from one piano key to the next is 100. The grey blocks underneath are the bass, which the page keeps in step with the tune.</p>
@@ -121,7 +178,7 @@ input[type=range]{width:100%;min-height:36px;accent-color:var(--link)}
 <p>Atari notes finds the tune and plays it on the console's own two sounds. Recording plays the sound you gave it, words and all, with no notes to find. The console can do that by setting its volume thousands of times a second. It has only 16 levels to do it with, so expect some hiss. <a href="https://film-to-atari.retroverse.studio/">Film to Atari</a> gives its films sound the same way.</p>
 <p>What suits speech may not suit a song, so there are four versions to compare. Change version while it plays and it carries on from the same moment. For whole songs played this way, choose Through the Atari on any song at <a href="https://third-voice.retroverse.studio/">Third Voice</a>.</p></details>
 <details><summary><h2>What you can save</h2></summary>
-<p>The WAV is the sound the console makes. The song file, for Atari notes only, is text, in the format of <a href="https://two-voices.retroverse.studio/">Two Voices</a>, our singalong cartridges. Putting songs on a cartridge of your own from this page comes next.</p>
+<p>The WAV is the sound the console makes. The song file, for Atari notes only, is text, in the format of <a href="https://two-voices.retroverse.studio/">Two Voices</a>, our singalong cartridges.</p>
 <p>If the song is someone else's, check that you may share it before you do.</p></details>
 </div>
 </div></section>
@@ -129,9 +186,11 @@ input[type=range]{width:100%;min-height:36px;accent-color:var(--link)}
 <!-- third-voice:song -->
 <section id="song" class="band">
   <div class="in">
-  <h2>The song</h2>
-  <p><em>Hum It to Me</em>, playful electro-pop. You hum a tune and an old machine hums it back on its two sound channels, one for the tune and one for the bass, a little out of tune. It is a song to listen to.</p>
-  <audio controls preload="none" src="song/hum-it-to-me.mp3" style="display:block;width:100%;max-width:36rem;margin:1rem 0"></audio>
+  <div class="tape"><svg viewBox="0 0 400 250" aria-hidden="true"><path d="M12 24H396V250H12Z" fill="#7d2a1f"/><rect width="388" height="240" rx="16" fill="#231536"/><path d="M0 22V16A16 16 0 0 1 16 0H372A16 16 0 0 1 388 16V22A16 16 0 0 0 372 6H16A16 16 0 0 0 0 22Z" fill="#5e4d68"/><rect x="24" y="22" width="340" height="150" rx="8" fill="#fdf3d8"/><path d="M24 78H364V94H24Z" fill="#ff8f7a"/><path d="M24 94H364V110H24Z" fill="#f5c542"/><path d="M24 110H364V126H24Z" fill="#6adf8a"/><path d="M24 126H364V142H24Z" fill="#62cdf2"/><text x="194" y="60" text-anchor="middle" font-size="30" font-weight="700" fill="#231536">Hum It to Me</text><rect x="92" y="84" width="204" height="62" rx="31" fill="#231536"/><rect x="152" y="96" width="84" height="38" rx="4" fill="#6b3017"/><g fill="#fdf3d8"><circle cx="124" cy="115" r="21"/><circle cx="264" cy="115" r="21"/></g><g fill="#231536"><circle cx="124" cy="115" r="9"/><circle cx="264" cy="115" r="9"/><path d="M121 94h6v8h-6zM121 128h6v8h-6zM103 112h8v6h-8zM137 112h8v6h-8zM261 94h6v8h-6zM261 128h6v8h-6zM243 112h8v6h-8zM277 112h8v6h-8z"/></g><path d="M86 240L98 188H290L302 240Z" fill="#43325a"/><g fill="#0f0917"><circle cx="126" cy="218" r="8"/><circle cx="262" cy="218" r="8"/><path d="M182 210h24v14h-24z"/></g></svg>
+  <div><h2>Hum It to Me</h2>
+  <p class="lede">An AI-generated song about Song to Atari.</p>
+  <p>Generative AI models wrote the words and made the music and the singing. It is about what this page does: you hum a tune, and an old machine hums it back, one channel for the tune and one for the bass, a little out of tune. The page did not make it, and it is not an example of what the page can do.</p>
+  <audio controls preload="none" src="song/hum-it-to-me.mp3" aria-label="Hum It to Me, an AI-generated song"></audio>
   <div class="do">
     <a class="btn go" style="text-decoration:none" href="song/hum-it-to-me.mp3" download>Download the MP3&nbsp;<small>4.4 MB</small></a>
     <a class="btn" style="text-decoration:none" href="lyrics.html">The lyrics</a>
@@ -200,7 +259,8 @@ Everybody knows
 La la la
 La la la
 Me too</p></details>
-  <p class="small" style="font-size:.9em">Words and music made with generative AI models, and picked by ear by Michael Borck from three takes. <a href="https://third-voice.retroverse.studio/making-of.html">How the song was made</a> · <a href="https://third-voice.retroverse.studio/">More songs, on Third Voice</a> · CC BY-NC-SA 4.0</p>
+  <p class="small" style="font-size:.9em">Michael Borck picked it by ear from three takes. <a href="https://third-voice.retroverse.studio/making-of.html">How the song was made</a> · <a href="https://third-voice.retroverse.studio/">More songs, on Third Voice</a> · CC BY-NC-SA 4.0</p>
+  </div></div>
   </div>
 </section>
 <!-- /third-voice:song -->

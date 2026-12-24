@@ -20,7 +20,7 @@ const arrives = async (f) => { const p = path.join(c.saved, f); for (let i = 0; 
 const letters = (l) => ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][l % 12] + (Math.floor(l / 12) - 1);
 try {
   assert.equal((await notes()).length, 62, 'the example is there'); await c.shot('build/page.png', true);
-  await click('play'); assert.equal(await text('play'), 'Stop'); assert.ok(await c.until('document.querySelector(".now")', 4000), 'the notes light up as they play'); await click('play'); assert.equal(await text('play'), 'Play');
+  await click('tv'); assert.equal(await text('play'), 'Stop', 'the television plays it'); await click('tv'); assert.equal(await text('play'), 'Play'); await click('play'); assert.equal(await text('play'), 'Stop'); assert.ok(await c.until('document.querySelector(".now")', 4000), 'the notes light up as they play'); await click('play'); assert.equal(await text('play'), 'Play');
 
   // one press on an example opens it and plays it
   const seen = (id) => c.js(`document.getElementById('${id}').getClientRects().length > 0`);
@@ -67,6 +67,6 @@ try {
   await c.choose('build/not-music.mp3'); assert.ok(await c.until('document.getElementById("msg").textContent.includes("could not read")', 5000), 'a file that is not music gets a message');
   assert.deepEqual(c.asked.filter((u) => /^(https?|wss?):/.test(u)), [], 'nothing is asked of the network'); assert.deepEqual(c.errors, [], 'no errors');
   assert.ok(await c.js('fetch("https://example.com/").then(()=>false,()=>true)'), 'the page may not send anything');
-  await c.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 800, deviceScaleFactor: 1, mobile: true }); await c.wait(300); await c.shot('build/phone.png', true); assert.ok(await c.js('document.getElementById("play").getBoundingClientRect().bottom + scrollY < 800'), 'Play is on the first screen of a phone'); assert.ok(await c.js('document.documentElement.scrollWidth <= 375'), 'fits a phone'); await click('asrecording'); await c.wait(200); await c.shot('build/phone-recording.png', true); assert.ok(await c.js('document.documentElement.scrollWidth <= 375'), 'Recording fits a phone');
+  await c.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 800, deviceScaleFactor: 1, mobile: true }); await c.wait(300); await c.shot('build/phone.png', true); for (const id of ['tv', 'talk', 'sing']) assert.ok(await c.js(`document.getElementById('${id}').getBoundingClientRect().bottom + scrollY <= 800`), `${id} is on the first screen of a phone`); assert.ok(await c.js('document.documentElement.scrollWidth <= 375'), 'fits a phone'); await click('asrecording'); await c.wait(200); await c.shot('build/phone-recording.png', true); assert.ok(await c.js('document.documentElement.scrollWidth <= 375'), 'Recording fits a phone');
   console.log('The page passes.');
 } finally { await c.close(); }

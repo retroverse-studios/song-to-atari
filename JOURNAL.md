@@ -115,3 +115,15 @@ Michael asked for a review and suggestions, then asked for all of them to be don
 ## 2026-12-24: a song
 
 *Hum It to Me*, playful electro-pop, is on the page, with a **Listen to the song** button near the top. Generative AI models wrote the words from this project's own documents and made the music and singing, and Michael picked it by ear from three takes. It belongs to [Third Voice](https://third-voice.retroverse.studio/). The page's rules now let it play a sound file from its own site. It still sends nothing anywhere.
+
+## 2026-12-25: Talk and Sing, and a new look
+
+Michael found the page a little plain. He asked for live recording of talking and singing as well as humming, with Recording recommended for those, and for *Hum It to Me* to be plainly an AI-generated song about this page.
+
+- **Talk, Sing, Hum a tune, Open a file** replace one button that said "Record a hum". Talk and Sing play the voice itself, Hum plays notes. Until now a sung song came back as notes unless the visitor found the other choice.
+- **A television** at the top plays whatever is open: blocks for notes, bars of 16 levels for a recording, and how loud the microphone is while it records.
+- **The line under it** starts as a smooth wave and turns into steps.
+- **Settings** such as speed and key are folded away.
+- **The song** is named as AI-generated in the link at the top and in its own section, which also says that the page did not make it.
+- **On a phone** the first screen now has the television, Talk and Sing. The Play button beside the notes is further down, so the television plays too.
+- **Cartridges.** Michael asked where a cartridge of people's own songs belongs: here, in Two Voices, in Picture Cart or in Cartwright. The page now links to the two that make cartridges today. The proposal is in the spec, with one test of a hummed tune in Two Voices' builder. Nothing is decided.
