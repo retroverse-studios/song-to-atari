@@ -8,7 +8,9 @@ const CHROME = process.env.CHROME || ['/Applications/Google Chrome.app/Contents/
 // mic: a WAV to play into the microphone. Chrome's sound sandbox would stop it reading the file.
 export async function chrome(url, { width = 1280, height = 1000, mobile = false, mic } = {}) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'song-to-atari-')), saved = path.join(home, 'saved'); fs.mkdirSync(saved);
-  const child = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + home, '--no-first-run', '--disable-background-networking', '--disable-component-update', '--disable-default-apps', '--mute-audio', '--autoplay-policy=no-user-gesture-required', ...(mic ? ['--disable-features=AudioServiceOutOfProcess,AudioServiceSandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + path.resolve(mic)] : []), 'about:blank'], { stdio: 'ignore' });
+  // The pipe is never used. Chrome quits when its other end goes, so it cannot outlive this script, whether that finishes, fails or is killed.
+  const child = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--remote-debugging-pipe', '--user-data-dir=' + home, '--no-first-run', '--disable-background-networking', '--disable-component-update', '--disable-default-apps', '--mute-audio', '--autoplay-policy=no-user-gesture-required', ...(mic ? ['--disable-features=AudioServiceOutOfProcess,AudioServiceSandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + path.resolve(mic)] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+  const drop = () => { child.kill('SIGKILL'); try { fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* the system clears its temporary folder */ } }; process.once('exit', drop); child.stdio[3].on('error', () => {});
   let port; for (let i = 0; i < 100 && !port; i++) { await new Promise((r) => setTimeout(r, 100)); try { port = fs.readFileSync(path.join(home, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch {} }
   const tab = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page');
   const ws = new WebSocket(tab.webSocketDebuggerUrl), waiting = new Map(), asked = [], errors = []; let n = 0; await new Promise((r) => { ws.onopen = r; });
@@ -31,7 +33,7 @@ export async function chrome(url, { width = 1280, height = 1000, mobile = false,
     async choose(file) { const { root } = await send('DOM.getDocument'), { nodeId } = await send('DOM.querySelector', { nodeId: root.nodeId, selector: '#input' }); await send('DOM.setFileInputFiles', { files: [path.resolve(file)], nodeId }); },
     async shot(to, all) { const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: !!all, ...(all ? { clip: { x: 0, y: 0, width, height: await c.js('document.documentElement.scrollHeight'), scale: 1 } } : {}) }); fs.writeFileSync(to, Buffer.from(r.data, 'base64')); },
     async key(key, code, vk, ms = 100) { const o = { key, code, windowsVirtualKeyCode: vk }; await send('Input.dispatchKeyEvent', { type: 'keyDown', ...o }); await c.wait(ms); await send('Input.dispatchKeyEvent', { type: 'keyUp', ...o }); },
-    async close() { ws.close(); const gone = new Promise((r) => child.on('exit', r)); child.kill(); await gone; fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); },
+    async close() { process.off('exit', drop); ws.close(); const gone = new Promise((r) => child.on('exit', r)); child.kill(); await gone; fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); },
   };
   await c.until('document.readyState==="complete"'); return c;
 }
