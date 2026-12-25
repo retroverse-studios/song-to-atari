@@ -18,7 +18,7 @@ It makes songs for the [Two Voices](https://two-voices.retroverse.studio/) engin
 | 1b | Recording: the sound itself, not notes | Built, versions waiting to be chosen by ear |
 | 1c | A recorded voice with the Atari playing the bass | An experiment, not started |
 | 1d | Talk, Sing or Hum: the microphone, for each way of playing | Built |
-| 2 | Words typed in; a cartridge of one or a few songs | Next |
+| 2 | Words typed in; a cartridge of one or a few songs | Built, in Two Voices' Build your own |
 | 3 | Full songs, with a band and vocals | Proposed |
 | 4 | Words heard from the vocals | Proposed |
 
@@ -130,15 +130,15 @@ If the page also hears a tune in talking or singing, Atari notes can be chosen a
 
 ## Stage 2: words and a cartridge
 
-### Proposal: which project makes which cartridge
+### Which project makes which cartridge
 
-Not agreed yet.
+The second is agreed and built (2026-12-25). The others are proposals.
 
 - **Your voice with pictures: Picture Cart.** It can already play a recording for up to about two minutes while photos change. The page links to it. Picture Cart could gain its own Record button and a drawing tool.
-- **Your tunes to sing along to: Two Voices' Build your own.** It could take a song file saved here, beside its own songs. Tried once on 2026-12-25, outside both projects: a computer-made hum went through this page's code to a song file, and Two Voices' builder put it on a 32K cartridge with *Home on the Range*. The cartridge was built, and was not played. Its thirteen volumes stay curated.
-- **A tune in a game: Cartwright.** It could import a song file. Its tunes are one to eight bars of 16 steps, so a long song would be cut. Recordings do not suit it: playing one takes most of the processor's time.
+- **Your tunes to sing along to: Two Voices' Build your own.** "Put it on a cartridge" opens it with the tune in the part of the link after the #, which a browser does not send to a server. Words are typed there, and several tunes can be added one after another. Its thirteen volumes stay curated.
+- **A tune in a game: Cartwright.** It could import a song file. Its tunes are one to eight bars of 16 steps, so a long song would be cut. A recording cannot play all the way through a game, since it takes most of the processor's time. Short ones can, while the picture is still or dark: Mawkin does it when your eyes are shut, and the 2002 voices for *Berzerk* do it with the screen blank.
 
-The first plan, below, was to build cartridges in this page.
+The first plan, below, was to build cartridges in this page. It is kept as a record.
 
 
 - Words typed or pasted, matched to notes a syllable at a time, in Two Voices' format.

@@ -6,7 +6,7 @@
 
 A web page that takes a MIDI file, a recording of one voice or instrument, or a hum into the microphone, and plays it on the Atari 2600's two sound channels: one for the tune, one for the bass. Or talk or sing into the microphone, and it plays your own voice, words and all. Fix any wrong notes, then save the sound as a WAV or the song as a [Two Voices](https://github.com/retroverse-studios/two-voices) song file. Your voice, or any recording, is played in the console's 16 levels of volume. The page has an example of each. Nothing is uploaded.
 
-Still to come: words, and a cartridge of your own songs. [`docs/spec.md`](docs/spec.md) has the plan.
+"Put it on a cartridge" sends a tune to [Two Voices' Build your own](https://two-voices.retroverse.studio/mix.html), where you can add words and make a cartridge of up to nine songs. [`docs/spec.md`](docs/spec.md) has the plan for the rest.
 
 ## Building it
 

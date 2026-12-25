@@ -44,7 +44,9 @@ try {
   await click('delete'); assert.equal((await notes()).length, 30, 'put back'); for (let i = 0; i < 5; i++) await click('undo'); assert.equal((await notes())[0], 'E5', 'undone'); assert.ok(await c.js('document.getElementById("undo").disabled'));
   for (const [id, v] of [['bpm', 150], ['time', '3/4'], ['pickup', 8], ['bars', 4], ['from', 2], ['grid', 1], ['key', 2], ['basspart', -1]]) { await set(id, v); assert.equal(await c.js('document.getElementById("msg").classList.contains("bad")'), false, id); assert.ok((await notes()).length > 5, id); }
   await set('tunepart', 0); assert.equal((await notes())[0], 'C2'); await set('tunepart', 1);
-  await set('title', 'My Song'); const song = await click('file').then(() => arrives('my-song.txt'));
+  await set('title', 'My Song'); await c.js('window.open=(u)=>{window.went=u}'); await click('cart'); const went = new URL(await c.js('window.went'));
+  const song = await click('file').then(() => arrives('my-song.txt'));
+  assert.equal(went.pathname, '/mix.html'); assert.equal(new URLSearchParams(went.hash.slice(1)).get('add'), fs.readFileSync(song, 'utf8'), 'the same song goes to the cartridge page');
   if (fs.existsSync('../two-voices/tools/songc.py')) { const [s] = JSON.parse(execFileSync('python3', ['tools/songc_check.py', 'compile', song])); assert.equal(s.title, 'My Song'); assert.equal(s.key, 2, 'the key is in the file'); } else console.log('skipped: the song file in songc.py (needs ../two-voices)');
   await click('wav'); const sound = fs.readFileSync(await arrives('my-song-atari.wav')); assert.equal(sound.toString('latin1', 0, 4), 'RIFF'); assert.ok(sound.length > 200000);
 

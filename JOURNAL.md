@@ -127,3 +127,5 @@ Michael found the page a little plain. He asked for live recording of talking an
 - **The song** is named as AI-generated in the link at the top and in its own section, which also says that the page did not make it.
 - **On a phone** the first screen now has the television, Talk and Sing. The Play button beside the notes is further down, so the television plays too.
 - **Cartridges.** Michael asked where a cartridge of people's own songs belongs: here, in Two Voices, in Picture Cart or in Cartwright. The page now links to the two that make cartridges today. The proposal is in the spec, with one test of a hummed tune in Two Voices' builder. Nothing is decided.
+
+**Decided the same day.** Michael chose Two Voices' Build your own for cartridges of people's own tunes. "Put it on a cartridge" now sends a tune there, one press for each. He also asked whether recordings in games, planned for Mawkin and Mind the Walls, were naive. They are not: the model had put it too broadly. A recording cannot play all the way through a game, but short ones can while the picture is still or dark, which is how Mawkin already works.

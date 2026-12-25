@@ -9,6 +9,8 @@ import { LEVEL_RATE, VERSIONS, levelSound, record as asRecording } from './core/
 import { wav } from './core/wav.js';
 
 const $ = (id) => document.getElementById(id), LONGEST = 120;             // seconds of recording
+// Two Voices' Build your own page. What follows the # in a link stays in the browser.
+const BUILDER = location.hostname === 'localhost' ? 'http://localhost:8605/mix.html' : 'https://two-voices.retroverse.studio/mix.html';
 const pause = () => new Promise((r) => setTimeout(r, 30));
 let src, edits = new Map(), swaps = new Map(), history = [], made = null, chosen = null, pcm = null, audio = null, playing = null, recorder = null, busy = 0;
 let mode = 'notes', version = 'singing', levels = new Map();             // 'notes', or 'recording': the sound itself, as levels
@@ -136,7 +138,7 @@ function redo() {
 const COLOURS = ['#ff8f7a', '#ffa95e', '#f5c542', '#d3d94a', '#9fdc5c', '#6adf8a', '#5cdcc0', '#62cdf2', '#8bb4ff', '#b3a0ff', '#dc93f5', '#ff8cc6'];
 let layout = null;
 function draw() {
-  const roll = $('roll'), focus = document.activeElement?.dataset?.id; roll.replaceChildren(); $('play').disabled = $('wav').disabled = $('file').disabled = $('tv').disabled = !made; fix(); if (!made) { tv(0); $('about').textContent = $('cents').textContent = ''; $('bpmout').textContent = ''; return; }
+  const roll = $('roll'), focus = document.activeElement?.dataset?.id; roll.replaceChildren(); $('play').disabled = $('wav').disabled = $('file').disabled = $('cart').disabled = $('tv').disabled = !made; fix(); if (!made) { tv(0); $('about').textContent = $('cents').textContent = ''; $('bpmout').textContent = ''; return; }
   const { song, fit } = made, X = 9, low = [], from = song.start, bits = [];
   const add = (cls, at, len, top, tag = 'div') => { const e = document.createElement(tag); e.className = cls; e.style.left = 12 + at * X + 'px'; e.style.width = len * X - 2 + 'px'; if (top !== null) e.style.top = top + 'px'; bits.push(e); return e; };
   const heights = melody(song).filter((n) => n[0] !== null).map((n) => n[0]), high = Math.max(...heights) + 1, floor = Math.min(...heights) - 1, H = Math.max(9, Math.min(16, 190 / (high - floor + 1))), y = (m) => 26 + (high - m) * H, basement = y(floor) + H + 14;
@@ -293,7 +295,7 @@ $('input').addEventListener('change', (e) => { if (e.target.files[0]) openFile(e
 for (const t of ['dragenter', 'dragover']) addEventListener(t, (e) => { e.preventDefault(); $('drop').classList.add('over'); });
 for (const t of ['dragleave', 'drop']) addEventListener(t, (e) => { e.preventDefault(); if (t === 'drop' || !e.relatedTarget) $('drop').classList.remove('over'); });
 addEventListener('drop', (e) => { if (e.dataTransfer?.files[0]) openFile(e.dataTransfer.files[0]); });
-for (const id of Object.keys(MICS)) $(id).onclick = () => record(id); $('play').onclick = $('tv').onclick = play; $('keep').onclick = () => save(wav(src.sound, src.recording.sampleRate), 'audio/wav', '-recorded.wav'); $('mine').onclick = () => (playing?.button === $('mine') ? stop() : start(src.recording, 0, $('mine')));
+for (const id of Object.keys(MICS)) $(id).onclick = () => record(id); $('play').onclick = $('tv').onclick = play; $('cart').onclick = () => window.open(`${BUILDER}#${new URLSearchParams({ add: songFile(made.song) })}`, '_blank', 'noopener'); $('keep').onclick = () => save(wav(src.sound, src.recording.sampleRate), 'audio/wav', '-recorded.wav'); $('mine').onclick = () => (playing?.button === $('mine') ? stop() : start(src.recording, 0, $('mine')));
 $('wav').onclick = () => save(wav(samples(), WAV_RATE), 'audio/wav', mode === 'recording' ? `-atari-${version}.wav` : '-atari.wav'); $('file').onclick = () => save(songFile(made.song), 'text/plain', '.txt');
 $('up').onclick = () => nudge(1); $('down').onclick = () => nudge(-1); $('delete').onclick = remove; $('undo').onclick = () => { [edits, swaps] = JSON.parse(history.pop()).map((l) => new Map(l)); redo(); }; $('other').onclick = swap;
 $('tunepart').onchange = () => { usePart(); edits = new Map(); swaps = new Map(); history = []; chosen = null; $('from').value = 1; $('bars').value = ''; pickups(src.first); redo(); }; $('basspart').onchange = () => { usePart(); redo(); };
